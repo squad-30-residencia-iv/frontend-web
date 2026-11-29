@@ -3,6 +3,7 @@ import type { CampaignDraft } from '../types/campaign'
 import { isCampaignBenefits, newCampaignBenefits, validateCampaignBenefits, type BenefitCatalog } from './campaignBenefits'
 import { isCampaignRules, newCampaignRules, validateCampaignRules } from './campaignRules'
 import { isCampaignScope, newCampaignScope, validateCampaignScope, type CampaignStore } from './campaignScope'
+import { isCampaignRedemption, newCampaignRedemption, validateCampaignRedemption } from './campaignRedemption'
 
 export const campaignDraftStorageKey = 'portal-campaigns:creation-draft:v1'
 export const savedCampaignIdKey = 'portal-campaigns:creation-api-id:v1'
@@ -42,6 +43,7 @@ export const initialCampaignDraft: CampaignDraft = {
   benefits: newCampaignBenefits(),
   rules: newCampaignRules(),
   scope: newCampaignScope(),
+  redemption: newCampaignRedemption(),
 }
 
 function isCampaignDraft(value: unknown): value is Pick<CampaignDraft, 'information'> {
@@ -63,6 +65,7 @@ export function newCampaignDraft(): CampaignDraft {
     benefits: newCampaignBenefits(),
     rules: newCampaignRules(),
     scope: newCampaignScope(),
+    redemption: newCampaignRedemption(),
   }
 }
 
@@ -79,7 +82,9 @@ export function loadCampaignDraft(): CampaignDraft {
         : newCampaignBenefits()
       const rules = 'rules' in value && isCampaignRules(value.rules) ? value.rules : newCampaignRules()
       const scope = 'scope' in value && isCampaignScope(value.scope) ? value.scope : newCampaignScope()
-      return { information: { ...value.information, voucherModel: 'relative', voucherCap: 'unlimited' }, benefits, rules, scope }
+      // Rascunho anterior à US-034 não tem a etapa de uso: abre com as listas vazias.
+      const redemption = 'redemption' in value && isCampaignRedemption(value.redemption) ? value.redemption : newCampaignRedemption()
+      return { information: { ...value.information, voucherModel: 'relative', voucherCap: 'unlimited' }, benefits, rules, scope, redemption }
     }
   } catch {
     // Armazenamento indisponível ou rascunho inválido: iniciar um formulário novo.
@@ -139,11 +144,13 @@ export function validateCampaignDraft(
     : validateCampaignBenefits(draft.benefits, undefined, batchCustomerCount)
   const rules = validateCampaignRules(draft.rules)
   const scope = catalog.stores ? validateCampaignScope(draft.scope, catalog.stores) : validateCampaignScope(draft.scope)
+  const redemption = validateCampaignRedemption(draft.redemption)
   const stages = [
     { step: 1 as const, errors: information },
     { step: 2 as const, errors: benefits },
     { step: 3 as const, errors: rules },
     { step: 4 as const, errors: scope },
+    { step: 5 as const, errors: redemption },
   ]
   const invalidStage = stages.find(stage => Object.keys(stage.errors).length > 0)
 
@@ -152,6 +159,7 @@ export function validateCampaignDraft(
     benefits,
     rules,
     scope,
+    redemption,
     firstInvalid: invalidStage
       ? { step: invalidStage.step, field: Object.keys(invalidStage.errors)[0] }
       : null,

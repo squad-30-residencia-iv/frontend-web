@@ -43,6 +43,20 @@ export interface CampaignRestriction {
 
 export type CampaignChannel = 'physical' | 'virtual'
 
+/** Dia da semana como a API grava as janelas de resgate (GH-070). */
+export type CampaignWeekday = 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday'
+
+/** Janela de resgate no fuso da rede. Fim antes do início = a janela vira a noite. */
+export interface CampaignRedemptionWindow {
+  id: string
+  /** Dias em que a janela começa. */
+  days: CampaignWeekday[]
+  /** HH:mm */
+  start: string
+  /** HH:mm */
+  end: string
+}
+
 export interface CampaignDraft {
   information: {
     name: string
@@ -82,5 +96,13 @@ export interface CampaignDraft {
     networkChannels: CampaignChannel[]
     storeIds: string[]
     storeChannels: CampaignChannel[]
+  }
+  /** Como o cliente usa o voucher depois (US-034). Listas vazias = uso igual ao de hoje. */
+  redemption: {
+    /** Categorias de uso; vazio junto com produtos = os mesmos alvos da concessão. */
+    categoryIds: string[]
+    productIds: string[]
+    /** Vazio = qualquer dia e horário. */
+    windows: CampaignRedemptionWindow[]
   }
 }

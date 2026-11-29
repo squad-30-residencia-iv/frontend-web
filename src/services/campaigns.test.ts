@@ -5,9 +5,12 @@ import { server } from '../mocks/server'
 import { api } from './api'
 import { campaignDraftStorageKey } from '../data/campaignDraft'
 import {
+  redemptionTargetsBody,
+  redemptionWindowsBody,
   campaignPersistBlocker,
   campaignToDraft,
   duplicateCampaign,
+  fetchCampaignDetails,
   fetchNetworkCampaigns,
   formatBenefit,
   campaignItemBody,
@@ -347,5 +350,118 @@ describe('escopo e edição do rascunho (US-021)', () => {
       HttpResponse.json({ status: 422, detail: 'O início não pode ser anterior ao minuto atual.', code: 'CAMPAIGN_START_IN_PAST' }, { status: 422 })))
     await expect(duplicateCampaign(id, { name: '', startsAt: '2026-01-01T08:00', endsAt: '2026-01-02T08:00' }))
       .rejects.toThrow('O início não pode ser anterior ao minuto atual.')
+  })
+})
+
+describe('uso do voucher na API (US-034)', () => {
+  const redemption = {
+    categoryIds: ['cat-mochilas'],
+    productIds: ['prod-caneta'],
+    windows: [
+      { id: 'w1', days: ['Sunday' as const, 'Saturday' as const], start: '08:00', end: '12:00' },
+      { id: 'w2', days: ['Friday' as const], start: '22:00', end: '01:59' },
+    ],
+  }
+
+  it('monta os corpos dos dois PUT com os dias na ordem da semana', () => {
+    expect(redemptionTargetsBody(redemption)).toEqual([
+      { targetType: 'Category', categoryId: 'cat-mochilas', productId: null, productCode: null },
+      { targetType: 'Product', categoryId: null, productId: 'prod-caneta', productCode: null },
+    ])
+    expect(redemptionWindowsBody(redemption)).toEqual([
+      { daysOfWeek: ['Saturday', 'Sunday'], start: '08:00', end: '12:00' },
+      { daysOfWeek: ['Friday'], start: '22:00', end: '01:59' },
+    ])
+    expect(redemptionTargetsBody({ categoryIds: [], productIds: [], windows: [] })).toEqual([])
+  })
+
+  it('grava os alvos e as janelas ao salvar o rascunho, inclusive vazios', async () => {
+    const bodies: Record<string, unknown> = {}
+    const onRequest = async ({ request }: { request: Request }) => {
+      const path = new URL(request.url).pathname
+      if (path.endsWith('/redemption-targets') || path.endsWith('/redemption-windows')) {
+        bodies[path.split('/').pop() ?? ''] = await request.clone().json()
+      }
+    }
+    server.events.on('request:start', onRequest)
+    const id = '0199e3a0-0000-7000-8000-000000000111'
+
+    await saveCampaignDraft('0199e3a0-0000-7000-8000-000000000001', { ...initialCampaignDraft, scope: networkScope, redemption }, id)
+    await vi.waitFor(() => expect(Object.keys(bodies)).toHaveLength(2))
+    expect(bodies['redemption-targets']).toEqual({ targets: redemptionTargetsBody(redemption) })
+    expect(bodies['redemption-windows']).toEqual({ windows: redemptionWindowsBody(redemption) })
+
+    await saveCampaignDraft('0199e3a0-0000-7000-8000-000000000001', { ...initialCampaignDraft, scope: networkScope }, id)
+    await vi.waitFor(() => expect(bodies['redemption-windows']).toEqual({ windows: [] }))
+    expect(bodies['redemption-targets']).toEqual({ targets: [] })
+    server.events.removeListener('request:start', onRequest)
+  })
+
+  it('reabre alvos e janelas do GET e avisa o produto gravado só por código', () => {
+    const { draft, notices } = campaignToDraft({
+      ...campaign,
+      status: 'Draft',
+      redemptionTargets: [
+        { id: 'rt1', targetType: 'Category', categoryId: 'cat-mochilas', productId: null, productCode: null },
+        { id: 'rt2', targetType: 'Product', categoryId: null, productId: 'prod-caneta', productCode: '001' },
+        { id: 'rt3', targetType: 'Product', categoryId: null, productId: null, productCode: 'SO-CODIGO' },
+      ],
+      redemptionWindows: [{ daysOfWeek: ['Sunday', 'Saturday'], start: '08:00', end: '12:00' }],
+    })
+
+    expect(draft.redemption).toEqual({
+      categoryIds: ['cat-mochilas'],
+      productIds: ['prod-caneta'],
+      windows: [{ id: 'redemption-window-1', days: ['Saturday', 'Sunday'], start: '08:00', end: '12:00' }],
+    })
+    expect(notices.join(' ')).toMatch(/gravados só por código/)
+    expect(campaignToDraft({ ...campaign, status: 'Draft' }).draft.redemption).toEqual({ categoryIds: [], productIds: [], windows: [] })
+  })
+
+  it('o detalhe de um Guid busca o nome da categoria de uso no catálogo ativo', async () => {
+    const id = '0199e3a0-0000-7000-8000-000000000999'
+    server.use(
+      http.get(`*/api/v1/campaigns/${id}`, () => HttpResponse.json({
+        ...campaign,
+        id,
+        networkId: null,
+        redemptionTargets: [{ id: 'rt1', targetType: 'Category', categoryId: 'cat-mochilas', productId: null, productCode: null }],
+        redemptionWindows: [{ daysOfWeek: ['Saturday', 'Sunday'], start: '08:00', end: '12:00' }],
+      })),
+      http.get('*/api/v1/categories', () => HttpResponse.json([{ id: 'cat-mochilas', name: 'Mochilas' }])),
+    )
+
+    const details = await fetchCampaignDetails(id)
+    const usage = details?.info.find(section => section.title === 'Uso do voucher')
+
+    expect(usage?.items).toEqual([
+      { label: 'Onde usar', value: 'Categoria: Mochilas' },
+      { label: 'Quando usar', value: 'Sábado e domingo, 08:00–12:00' },
+    ])
+  })
+
+  it('mostra no detalhe onde e quando usar em texto humano', () => {
+    const names = {
+      categories: new Map([['cat-mochilas', 'Mochilas']]),
+      products: new Map<string, string>(),
+    }
+    const details = toCampaignDetails({
+      ...campaign,
+      redemptionTargets: [
+        { id: 'rt1', targetType: 'Category', categoryId: 'cat-mochilas', productId: null, productCode: null },
+        { id: 'rt2', targetType: 'Product', categoryId: null, productId: 'prod-x', productCode: 'X-01' },
+      ],
+      redemptionWindows: [{ daysOfWeek: ['Friday'], start: '22:00', end: '01:59' }],
+    }, [], names)
+    const usage = details.info.find(section => section.title === 'Uso do voucher')
+
+    expect(usage?.items).toEqual([
+      { label: 'Onde usar', value: 'Categoria: Mochilas · Produto: código X-01' },
+      { label: 'Quando usar', value: 'Sexta, 22:00–01:59 (vira a noite)' },
+    ])
+    expect(toCampaignDetails(campaign).info.find(section => section.title === 'Uso do voucher')?.items).toEqual([
+      { label: 'Onde usar', value: 'Mesmos produtos da concessão' },
+      { label: 'Quando usar', value: 'Qualquer dia e horário' },
+    ])
   })
 })

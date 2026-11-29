@@ -1,6 +1,6 @@
 # 🧠 Estado Atual do Frontend (Project State)
 
-> Atualizado em 2026-11-25 (issue #57, Relatórios, mesclado na staging). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
+> Atualizado em 2026-11-29 (issue #59, uso do voucher; antes, issue #57, Relatórios, mesclado na staging). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
 
 ---
 
@@ -25,6 +25,7 @@ O que o portal faz hoje:
 
 ## 🚧 Tarefas em Andamento
 
+- [x] US-034 / issue #59: etapa **Uso do voucher** (5) no assistente, com categorias/produtos de uso e janelas de dia e horário (inclusive a que vira a noite); etapa 3 separa ganhar de usar; `saveCampaignDraft` grava `PUT /redemption-targets` e `/redemption-windows` e o `GET` reabre. Revisão e detalhe em texto humano. `npm run verify`: 45 arquivos, 437 testes. Build ok. Não commitado: aguarda revisão. Spec `completed/US-034-restricoes-no-resgate.md`; doc `CAMPAIGN_REDEMPTION.md`.
 - [x] US-032 / issue #57: estrutura de Relatórios sempre montada, catálogo/overview defensivos, quatro filtros reais, cancelamento e CSV aplicados implementados. Imagem do Figma recebida: gráficos com mesma largura, rosca e tabelas compactas. Verify aprovado (419 testes/43 arquivos) e build aprovado. Conferência visual no navegador indisponível: host integrado indisponível e Chrome não autorizado. Veja `REPORTS.md` e spec `completed/US-032-relatorios-issue57.md`.
 - [x] US-030: `/grupos` do administrador e lote do assistente com `PUT /customer-groups`. Spec `completed/US-030-grupos-de-clientes.md`. Commit `d90c9b8`.
 - [x] US-031: stepper, revisão e resumo abrem a etapa já passada. Spec `completed/US-031-navegacao-etapas-verdes.md`. Commit `9326016`.
@@ -50,7 +51,6 @@ O que o portal faz hoje:
 
 - Emissão automática do lote na virada da vigência (backend ainda não emite).
 - Público elegível `Restricted` alinhado ao satélite (portal ainda manda `AllCustomers`).
-- Etapa de restrições no resgate (`redemption-targets` / `redemption-windows`).
 - Combinação OU (“basta uma”) no motor.
 - Clareza extra do escopo organizacional (copy/mapa).
 - Tags de campanha e redesenho dos filtros do dashboard.
@@ -59,6 +59,7 @@ O que o portal faz hoje:
 
 ## ✅ Últimas Entregas Concluídas
 
+- US-034 (issue #59, 2026-11-29): etapa **Uso do voucher** entre Escopo e canais e a Revisão (agora etapa 6). Listas vazias = uso igual ao de hoje; a submissão não exige a etapa. Spec `completed/US-034-restricoes-no-resgate.md`.
 - Vigência na criação (2026-11-23): campanha nova abre com início no minuto atual e fim vazio; **Continuar** recusa início anterior ao agora. Rascunho reaberto da API não perde a vigência já salva. Commit `4c01f47`.
 - US-031 (navegação do assistente): etapas verdes do stepper, **Editar** da revisão e itens completos do resumo abrem a etapa. Resumo: **Alvos, benefícios e quantidade**. Spec `completed/US-031-navegacao-etapas-verdes.md`. Commit `9326016`.
 - US-030 (grupos de clientes): tela `/grupos` (admin), Ativar em inativos, CPFs no `PUT /members`, lote do assistente com prévia e `PUT /customer-groups`. Listagem sem `activeOnly`. Spec `completed/US-030-grupos-de-clientes.md`. Commit `d90c9b8`.

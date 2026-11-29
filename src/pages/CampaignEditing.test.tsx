@@ -57,6 +57,8 @@ describe('Reabrir o rascunho gravado (US-021)', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(await screen.findByRole('checkbox', { name: 'Toda a rede' })).toBeChecked()
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    await screen.findByRole('heading', { name: 'Uso do voucher' })
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
     await screen.findByRole('heading', { name: 'Revisão' })
 
     const { requests, stop } = recordRequests()
@@ -67,6 +69,8 @@ describe('Reabrir o rascunho gravado (US-021)', () => {
     expect(window.location.pathname).toBe(`/campanhas/${apiId}`)
     expect(requests).toContain(`PUT /api/v1/campaigns/${apiId}`)
     expect(requests).toContain(`PUT /api/v1/campaigns/${apiId}/scopes`)
+    expect(requests).toContain(`PUT /api/v1/campaigns/${apiId}/redemption-targets`)
+    expect(requests).toContain(`PUT /api/v1/campaigns/${apiId}/redemption-windows`)
     expect(requests.some(request => request === 'POST /api/v1/campaigns')).toBe(false)
   })
 
