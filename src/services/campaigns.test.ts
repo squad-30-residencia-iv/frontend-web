@@ -5,6 +5,7 @@ import { server } from '../mocks/server'
 import { api } from './api'
 import { campaignDraftStorageKey } from '../data/campaignDraft'
 import {
+  apiScopeLines,
   campaignPersistBlocker,
   campaignToDraft,
   duplicateCampaign,
@@ -215,6 +216,21 @@ describe('escopo e edição do rascunho (US-021)', () => {
     expect(scopeSummary([store])).toBe('001 — Loja Centro')
     expect(scopeSummary([store, region])).toBe('2 locais')
     expect(toListCampaign({ ...campaign, scopes: [region] }).scope).toBe('Região Norte')
+  })
+
+  it('mostra no detalhe uma linha por local, cada uma com os seus canais (US-033)', () => {
+    const centro = { regionId: null, establishmentId: 'loja-centro', name: 'Loja Centro', code: '001', channels: ['Physical'] }
+    const online = { regionId: null, establishmentId: 'loja-online', name: 'Loja Online', code: '003', channels: ['Virtual'] }
+    const region = { regionId: 'r1', establishmentId: null, name: 'Norte', code: null, channels: ['Virtual', 'Physical'] }
+    const network = { regionId: null, establishmentId: null, name: null, code: null, channels: ['Physical'] }
+
+    expect(apiScopeLines([centro, online])).toEqual([
+      { location: '001 — Loja Centro', channels: 'Físico' },
+      { location: '003 — Loja Online', channels: 'Virtual' },
+    ])
+    expect(apiScopeLines([network])).toEqual([{ location: 'Toda a rede', channels: 'Físico' }])
+    expect(apiScopeLines([region])).toEqual([{ location: 'Região Norte', channels: 'Físico e Virtual' }])
+    expect(apiScopeLines(undefined)).toEqual([{ location: 'Locais', channels: 'Não definidos' }])
   })
 
   it('monta PUT items com productCode exclusivo e une o seletor', () => {

@@ -1,6 +1,6 @@
-import type { CampaignChannel, CampaignDraft } from '../types/campaign'
+import type { CampaignDraft } from '../types/campaign'
 import { categoryOptions, productOptions, getBatchTotal, parseDiscount, parseProductCodes, type BenefitCatalog } from './campaignBenefits'
-import { campaignStores, type CampaignStore } from './campaignScope'
+import { campaignScopeLines, campaignStores, type CampaignStore } from './campaignScope'
 
 export interface CampaignReviewField {
   label: string
@@ -15,7 +15,6 @@ export interface CampaignReviewSection {
 
 const numberFormat = new Intl.NumberFormat('pt-BR')
 const moneyFormat = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
-const channelLabels: Record<CampaignChannel, string> = { physical: 'Físico', virtual: 'Virtual' }
 
 function formatDateTime(value: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})$/.exec(value)
@@ -47,12 +46,6 @@ export function getCampaignReviewSections(
   const categories = catalog.categories ?? categoryOptions
   const products = catalog.products ?? productOptions
   const stores = catalog.stores ?? campaignStores
-  const isNetwork = scope.mode === 'network'
-  const channels = isNetwork ? scope.networkChannels : scope.storeChannels
-  const storeNames = scope.storeIds.map(id => {
-    const store = stores.find(item => item.id === id)
-    return store ? `${store.code} — ${store.name}` : 'Loja indisponível'
-  })
   const targetOptions = benefits.targetType === 'category' ? categories : products
   const pastedCodes = parseProductCodes(benefits.productCodes)
   const selectedNames = benefits.targetIds.map(id => {
@@ -146,12 +139,10 @@ export function getCampaignReviewSections(
       ],
     },
     {
-      title: 'Escopo e canais',
+      title: 'Onde a campanha vale',
       step: 4,
-      fields: [
-        { label: 'Rede', value: isNetwork ? 'Toda a rede' : (storeNames.join(', ') || 'Não informado') },
-        { label: 'Canais', value: channels.map(channel => channelLabels[channel]).join(', ') || 'Não informado' },
-      ],
+      // Uma linha por local, com o canal que aquele local recebe.
+      fields: campaignScopeLines(scope, stores).map(line => ({ label: line.location, value: line.channels })),
     },
   ]
 }

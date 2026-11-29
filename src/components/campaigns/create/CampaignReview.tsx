@@ -25,8 +25,8 @@ export function CampaignReview({ draft, catalog, batchCustomerCount = 0, batchGr
             <Button type="button" variant="ghost" aria-label={`Editar ${section.title}`} onPress={() => onEditStep(section.step)}>Editar</Button>
           </div>
           <dl className="campaign-review-card">
-            {section.fields.map(field => (
-              <div className="campaign-review-field" key={field.label}>
+            {section.fields.map((field, index) => (
+              <div className="campaign-review-field" key={`${index}-${field.label}`}>
                 <dt>{field.label}:</dt>
                 <dd>{field.value}</dd>
               </div>

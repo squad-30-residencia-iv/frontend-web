@@ -50,3 +50,11 @@ Escopo organizacional fica marcado ao acessar a quarta etapa, conforme pedido ex
 
 ## Atualização US-009
 Revisão agora está implementada como quinta etapa. Continuar da quarta valida o fluxo e abre a revisão; Voltar mantém o escopo editável. Salvar na quinta revalida e conclui de forma simulada, com limpeza do rascunho e retorno ao gerenciamento. Detalhes em [CAMPAIGN_REVIEW.md](CAMPAIGN_REVIEW.md).
+
+## Atualização US-033 — Onde a campanha vale (#60)
+
+A etapa 4 se chama **Onde a campanha vale** (stepper: **Onde vale**). O texto explica que os dois modos não se somam, que várias lojas valem em todas elas e o que são os canais (Físico = caixa/PDV da loja; Virtual = site ou app). O modo virou dois radios, **Toda a rede** e **Lojas específicas**; os dois painéis seguem visíveis e as escolhas do outro modo continuam guardadas.
+
+Abaixo dos painéis, **Como vai ficar** mostra a árvore Rede → Região → Loja → Canal, com o canal que cada loja recebe e o que ela não opera. A região vem do `GET /regions` que o catálogo já chamava (`CampaignStore.regionName`); sem ela, as lojas ficam direto sob a rede. Não se escolhe região.
+
+Revisão e detalhe trocaram as linhas "Rede" e "Canais" por uma linha por local: `001 — Loja Centro: Físico`, `003 — Loja Online: Virtual` ou `Toda a rede: Físico e Virtual` (`campaignScopeLines` e `apiScopeLines`). O `PUT /scopes` e o contrato não mudaram. Spec: `specs/completed/US-033-onde-a-campanha-vale.md`.

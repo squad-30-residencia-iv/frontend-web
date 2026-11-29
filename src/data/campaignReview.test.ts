@@ -32,10 +32,9 @@ describe('Apresentação da revisão', () => {
       'Informações',
       'Alvo e benefícios',
       'Regras e público',
-      'Escopo e canais',
+      'Onde a campanha vale',
     ])
-    expect(valueFor('Rede')).toBe('001 — Loja Centro')
-    expect(valueFor('Canais')).toBe('Virtual')
+    expect(valueFor('001 — Loja Centro')).toBe('Virtual')
     expect(valueFor('Total previsto')).toBe('4 vouchers')
     expect(valueFor('Grupos selecionados')).toBe('Grupo demonstrativo A')
     expect(valueFor('Clientes únicos')).toBe('2')
