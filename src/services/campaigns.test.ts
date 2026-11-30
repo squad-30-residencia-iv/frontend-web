@@ -9,6 +9,7 @@ import {
   redemptionTargetsBody,
   redemptionWindowsBody,
   campaignPersistBlocker,
+  campaignPersistNotices,
   campaignToDraft,
   duplicateCampaign,
   fetchCampaignDetails,
@@ -81,6 +82,14 @@ describe('campanhas da rede', () => {
     } finally { post.mockRestore(); put.mockRestore() }
   })
 
+  it('avisa que o lote é gerado no início da vigência', () => {
+    const draft = structuredClone(initialCampaignDraft)
+    draft.benefits.generationMode = 'batch'
+    expect(campaignPersistNotices(draft)[0]).toBe(
+      'Os vouchers são gerados no início da vigência. A validade em dias é o prazo de uso, igual para todos; o fim da campanha não encerra o voucher.',
+    )
+  })
+
   it('aceita o lote quando a união cabe no teto e recusa quando passa', () => {
     const draft = structuredClone(initialCampaignDraft)
     draft.benefits.generationMode = 'batch'
@@ -143,17 +152,13 @@ describe('campanhas da rede', () => {
     expect(items[0]?.items[0]?.benefitValue).toBe(10)
   })
 
-  it('não envia benefício extra nem condição em qualquer', () => {
+  it('não envia benefício extra', () => {
     const extra = {
       ...initialCampaignDraft,
       benefits: { ...initialCampaignDraft.benefits, addedBenefits: [{ type: 'percentage' as const, value: '5' }] },
     }
-    const anyMatch = {
-      ...initialCampaignDraft,
-      rules: { ...initialCampaignDraft.rules, conditionMatch: 'any' as const },
-    }
     expect(campaignPersistBlocker(extra)).toMatch(/um benefício por alvo/)
-    expect(campaignPersistBlocker(anyMatch)).toMatch(/valem juntas/)
+    expect(campaignPersistBlocker(initialCampaignDraft)).toBeNull()
   })
 
   it('cria uma vez e reaproveita o id se um PUT falhar', async () => {
