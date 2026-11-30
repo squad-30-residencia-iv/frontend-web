@@ -1,6 +1,7 @@
 import type { CampaignChannel, CampaignDraft } from '../types/campaign'
 import { categoryOptions, productOptions, getBatchTotal, parseDiscount, parseProductCodes, type BenefitCatalog } from './campaignBenefits'
 import { campaignStores, type CampaignStore } from './campaignScope'
+import { formatRedemptionTargets, formatRedemptionWindows } from './campaignRedemption'
 
 export interface CampaignReviewField {
   label: string
@@ -9,7 +10,7 @@ export interface CampaignReviewField {
 
 export interface CampaignReviewSection {
   title: string
-  step: 1 | 2 | 3 | 4
+  step: 1 | 2 | 3 | 4 | 5
   fields: CampaignReviewField[]
 }
 
@@ -43,7 +44,7 @@ export function getCampaignReviewSections(
   batchCustomerCount = 0,
   batchGroupNames: readonly string[] = [],
 ): CampaignReviewSection[] {
-  const { information, benefits, rules, scope } = draft
+  const { information, benefits, rules, scope, redemption } = draft
   const categories = catalog.categories ?? categoryOptions
   const products = catalog.products ?? productOptions
   const stores = catalog.stores ?? campaignStores
@@ -127,7 +128,7 @@ export function getCampaignReviewSections(
         { label: 'Público', value: rules.audience === 'all' ? 'Todos os clientes' : 'Não informado' },
         { label: 'Condições', value: rules.conditionMatch === 'all' ? 'Todas as condições — E' : 'Pelo menos uma condição — OU' },
         {
-          label: 'Condição',
+          label: 'Condição para ganhar',
           value: rules.conditions.map(item => {
             const type = item.type === 'purchase-total' ? 'Valor total da compra' : 'Tipo não informado'
             const operator = item.operator === 'gte' ? 'maior ou igual a' : 'operador não informado'
@@ -136,7 +137,7 @@ export function getCampaignReviewSections(
         },
         { label: 'Restrições', value: rules.restrictionMatch === 'all' ? 'Todas as restrições — E' : 'Pelo menos uma restrição — OU' },
         {
-          label: 'Restrição',
+          label: 'Valor da compra para usar',
           value: rules.restrictions.map(item => {
             const type = item.type === 'purchase-value' ? 'Valor da compra' : 'Tipo não informado'
             const maximum = item.maximum.trim() ? formatMoney(item.maximum) : 'Sem limite'
@@ -151,6 +152,20 @@ export function getCampaignReviewSections(
       fields: [
         { label: 'Rede', value: isNetwork ? 'Toda a rede' : (storeNames.join(', ') || 'Não informado') },
         { label: 'Canais', value: channels.map(channel => channelLabels[channel]).join(', ') || 'Não informado' },
+      ],
+    },
+    {
+      title: 'Uso do voucher',
+      step: 5,
+      fields: [
+        {
+          label: 'Onde usar',
+          value: formatRedemptionTargets(
+            redemption.categoryIds.map(id => categories.find(item => item.value === id)?.label ?? 'Item indisponível'),
+            redemption.productIds.map(id => products.find(item => item.value === id)?.label ?? 'Item indisponível'),
+          ),
+        },
+        { label: 'Quando usar', value: formatRedemptionWindows(redemption.windows) },
       ],
     },
   ]

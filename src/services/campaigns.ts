@@ -5,7 +5,16 @@ import { newCampaignBenefits, parseDiscount, parseProductCodes } from '../data/c
 import { writeSavedCampaignId } from '../data/campaignDraft'
 import { newCampaignRules } from '../data/campaignRules'
 import { newCampaignScope, storeScopeChannels, type CampaignStore } from '../data/campaignScope'
-import type { Campaign, CampaignAction, CampaignChannel, CampaignStatus, CampaignDraft } from '../types/campaign'
+import {
+  formatRedemptionTargets,
+  formatRedemptionWindows,
+  isValidTime,
+  isWeekday,
+  newCampaignRedemption,
+  sortWeekdays,
+} from '../data/campaignRedemption'
+import { fetchActiveCategories, fetchActiveProducts } from './catalog'
+import type { Campaign, CampaignAction, CampaignChannel, CampaignStatus, CampaignDraft, CampaignRedemptionWindow } from '../types/campaign'
 import type { CampaignDetails, CampaignInfoSection } from '../types/campaignDetails'
 import type { FeaturedCampaign, HomeCampaign, HomeOverview } from '../types/home'
 
@@ -336,6 +345,19 @@ export function scopeBody(scope: CampaignDraft['scope'], stores: readonly Campai
     .filter(entry => entry.channels.length > 0)
 }
 
+/** Corpo do `PUT /redemption-targets`: categorias e produtos de uso, por id. */
+export function redemptionTargetsBody(redemption: CampaignDraft['redemption']) {
+  return [
+    ...redemption.categoryIds.map(categoryId => ({ targetType: 'Category', categoryId, productId: null, productCode: null })),
+    ...redemption.productIds.map(productId => ({ targetType: 'Product', categoryId: null, productId, productCode: null })),
+  ]
+}
+
+/** Corpo do `PUT /redemption-windows`: dias de segunda a domingo e horas HH:mm, como a API grava. */
+export function redemptionWindowsBody(redemption: CampaignDraft['redemption']) {
+  return redemption.windows.map(window => ({ daysOfWeek: sortWeekdays(window.days), start: window.start, end: window.end }))
+}
+
 export interface SaveCampaignContext {
   /** Lojas da rede, com os canais, para o corpo do escopo. */
   stores?: readonly CampaignStore[]
@@ -408,6 +430,9 @@ export async function saveCampaignDraft(
       maxPurchaseAmount: firstRestriction ? optionalMoney(firstRestriction.maximum) : null,
       maxUsesPerVoucher: 1,
     })
+    // Uso do voucher (US-034, GH-070): listas vazias = mesmo alvo da concessão e qualquer horário.
+    await api.put(`/api/v1/campaigns/${id}/redemption-targets`, { targets: redemptionTargetsBody(draft.redemption) })
+    await api.put(`/api/v1/campaigns/${id}/redemption-windows`, { windows: redemptionWindowsBody(draft.redemption) })
     await api.put(`/api/v1/campaigns/${id}/conditions`, {
       allowUseInSamePurchase: false,
       conditions: draft.rules.conditions
@@ -450,6 +475,15 @@ interface ApiDetailItem extends ApiCampaignItem {
   productCode: string | null
 }
 
+export interface ApiRedemptionTarget {
+  targetType: string
+  categoryId: string | null
+  productId: string | null
+  productCode: string | null
+}
+
+export type ApiRedemptionWindow = Pick<CampaignRedemptionWindow, 'days' | 'start' | 'end'>
+
 interface ApiCampaignDetail extends ApiCampaign {
   perCustomerVoucherLimit: number | null
   audienceType: string | null
@@ -460,6 +494,8 @@ interface ApiCampaignDetail extends ApiCampaign {
   conditions: ApiCondition[]
   detailItems: ApiDetailItem[]
   rejectionReason: string | null
+  redemptionTargets: ApiRedemptionTarget[]
+  redemptionWindows: ApiRedemptionWindow[]
 }
 
 function readNumber(value: unknown): number | null {
@@ -499,8 +535,24 @@ function readDetail(value: unknown): ApiCampaignDetail {
     }]
   }) : []
 
+  const redemptionTargets = Array.isArray(record.redemptionTargets) ? record.redemptionTargets.flatMap(item => {
+    if (!isRecord(item) || (item.targetType !== 'Category' && item.targetType !== 'Product')) return []
+    return [{
+      targetType: item.targetType,
+      categoryId: typeof item.categoryId === 'string' ? item.categoryId : null,
+      productId: typeof item.productId === 'string' ? item.productId : null,
+      productCode: typeof item.productCode === 'string' ? item.productCode : null,
+    }]
+  }) : []
+  const redemptionWindows = Array.isArray(record.redemptionWindows) ? record.redemptionWindows.flatMap(item => {
+    if (!isRecord(item) || !Array.isArray(item.daysOfWeek) || typeof item.start !== 'string' || typeof item.end !== 'string') return []
+    return [{ days: sortWeekdays(item.daysOfWeek.filter(isWeekday)), start: item.start.slice(0, 5), end: item.end.slice(0, 5) }]
+  }) : []
+
   return {
     ...campaign,
+    redemptionTargets,
+    redemptionWindows,
     perCustomerVoucherLimit: readNumber(record.perCustomerVoucherLimit),
     audienceType: typeof record.audienceType === 'string' ? record.audienceType : null,
     voucherValidity: validity,
@@ -545,7 +597,23 @@ function scopeChannels(scopes: readonly ApiCampaignScope[] | undefined) {
   return channels.length ? channels.map(channel => channelLabels[channel]).join(' e ') : 'Não definidos'
 }
 
-function detailSections(campaign: ApiCampaignDetail): CampaignInfoSection[] {
+/** Nomes do catálogo ativo para mostrar os alvos de resgate no detalhe. */
+export interface RedemptionTargetNames {
+  categories: ReadonlyMap<string, string>
+  products: ReadonlyMap<string, string>
+}
+
+function redemptionTargetsText(targets: readonly ApiRedemptionTarget[], names?: RedemptionTargetNames) {
+  const missing = 'item não encontrado no catálogo'
+  const categories = targets.filter(target => target.targetType === 'Category')
+    .map(target => (target.categoryId && names?.categories.get(target.categoryId)) || missing)
+  const products = targets.filter(target => target.targetType === 'Product')
+    .map(target => (target.productId && names?.products.get(target.productId))
+      || (target.productCode ? `código ${target.productCode}` : missing))
+  return formatRedemptionTargets(categories, products)
+}
+
+function detailSections(campaign: ApiCampaignDetail, names?: RedemptionTargetNames): CampaignInfoSection[] {
   const first = campaign.detailItems[0]
   const application = !first || first.targetType === 'All'
     ? 'Valor total da compra'
@@ -569,7 +637,14 @@ function detailSections(campaign: ApiCampaignDetail): CampaignInfoSection[] {
       items: [
         { label: 'Público elegível', value: audience },
         { label: 'Condição de geração', value: campaign.conditions.map(conditionText).join(' e ') || 'Nenhuma condição' },
-        { label: 'Restrição de uso', value: `Compra de ${moneyOrNone(campaign.minPurchaseAmount)} a ${moneyOrNone(campaign.maxPurchaseAmount)} · ${campaign.maxUsesPerVoucher ?? 1} uso(s) por voucher` },
+        { label: 'Valor da compra para usar', value: `Compra de ${moneyOrNone(campaign.minPurchaseAmount)} a ${moneyOrNone(campaign.maxPurchaseAmount)} · ${campaign.maxUsesPerVoucher ?? 1} uso(s) por voucher` },
+      ],
+    },
+    {
+      title: 'Uso do voucher',
+      items: [
+        { label: 'Onde usar', value: redemptionTargetsText(campaign.redemptionTargets, names) },
+        { label: 'Quando usar', value: formatRedemptionWindows(campaign.redemptionWindows) },
       ],
     },
     {
@@ -582,7 +657,11 @@ function detailSections(campaign: ApiCampaignDetail): CampaignInfoSection[] {
   ]
 }
 
-export function toCampaignDetails(value: unknown, recentVouchers: CampaignDetails['recentVouchers'] = []): CampaignDetails {
+export function toCampaignDetails(
+  value: unknown,
+  recentVouchers: CampaignDetails['recentVouchers'] = [],
+  names?: RedemptionTargetNames,
+): CampaignDetails {
   const campaign = readDetail(value)
   return {
     id: campaign.id,
@@ -604,7 +683,7 @@ export function toCampaignDetails(value: unknown, recentVouchers: CampaignDetail
     },
     lastUsedVoucher: null,
     recentVouchers,
-    info: detailSections(campaign),
+    info: detailSections(campaign, names),
     rejectionReason: campaign.rejectionReason ?? undefined,
   }
 }
@@ -626,11 +705,25 @@ export async function decideCampaign(id: string, action: CampaignAction, reason?
   }
 }
 
+/** Busca o catálogo ativo só quando a campanha tem alvo de resgate; falha = detalhe sem os nomes. */
+async function loadRedemptionTargetNames(targets: readonly ApiRedemptionTarget[]): Promise<RedemptionTargetNames | undefined> {
+  if (!targets.length) return undefined
+  const [categories, products] = await Promise.all([
+    targets.some(target => target.targetType === 'Category') ? fetchActiveCategories().catch(() => []) : Promise.resolve([]),
+    targets.some(target => target.targetType === 'Product') ? fetchActiveProducts().catch(() => []) : Promise.resolve([]),
+  ])
+  return {
+    categories: new Map(categories.map(option => [option.value, option.label])),
+    products: new Map(products.map(option => [option.value, option.label])),
+  }
+}
+
 export async function fetchCampaignDetails(id: string): Promise<CampaignDetails | null> {
   try {
     const { data } = await api.get<unknown>(`/api/v1/campaigns/${id}`)
     const campaign = readDetail(data)
-    if (!campaign.networkId) return toCampaignDetails(data)
+    const names = await loadRedemptionTargetNames(campaign.redemptionTargets)
+    if (!campaign.networkId) return toCampaignDetails(data, [], names)
     const { data: voucherRows } = await api.get<Array<{
       code: string
       customerDocumentMasked: string
@@ -660,7 +753,7 @@ export async function fetchCampaignDetails(id: string): Promise<CampaignDetails 
         status: statusMap[row.status] ?? 'available',
       }))
 
-    return toCampaignDetails(data, recentVouchers)
+    return toCampaignDetails(data, recentVouchers, names)
   } catch (error) {
     if (axios.isAxiosError(error) && error.response?.status === 404) return null
     throw error
@@ -772,6 +865,20 @@ function draftScope(scopes: readonly ApiCampaignScope[], notices: string[]): Cam
   return scope
 }
 
+function draftRedemption(campaign: ApiCampaignDetail, notices: string[]): CampaignDraft['redemption'] {
+  const redemption = newCampaignRedemption()
+  redemption.categoryIds = campaign.redemptionTargets.flatMap(target => target.targetType === 'Category' && target.categoryId ? [target.categoryId] : [])
+  redemption.productIds = campaign.redemptionTargets.flatMap(target => target.targetType === 'Product' && target.productId ? [target.productId] : [])
+  if (campaign.redemptionTargets.some(target => target.targetType === 'Product' && !target.productId)) {
+    notices.push('Produtos de uso gravados só por código não aparecem nesta tela e serão removidos ao salvar.')
+  }
+  redemption.windows = campaign.redemptionWindows.map((window, index) => ({ id: `redemption-window-${index + 1}`, ...window }))
+  if (redemption.windows.some(window => !window.days.length || !isValidTime(window.start) || !isValidTime(window.end))) {
+    notices.push('Uma janela de uso gravada está incompleta; confira os dias e horários antes de salvar.')
+  }
+  return redemption
+}
+
 /** Campanha da API no formato do assistente, com o aviso do que a tela não representa. */
 export function campaignToDraft(value: unknown): Omit<EditableCampaign, 'id' | 'name' | 'status' | 'description'> {
   const campaign = readDetail(value)
@@ -796,6 +903,7 @@ export function campaignToDraft(value: unknown): Omit<EditableCampaign, 'id' | '
     benefits: draftBenefits(campaign, notices),
     rules: draftRules(campaign, notices),
     scope: draftScope(campaign.scopes ?? [], notices),
+    redemption: draftRedemption(campaign, notices),
   }
 
   return {

@@ -10,7 +10,7 @@ export function CampaignReview({ draft, catalog, batchCustomerCount = 0, batchGr
   batchCustomerCount?: number
   batchGroupNames?: readonly string[]
   catalog?: { categories?: BenefitCatalog['categories']; products?: BenefitCatalog['products']; stores?: readonly CampaignStore[] }
-  onEditStep: (step: 1 | 2 | 3 | 4) => void
+  onEditStep: (step: 1 | 2 | 3 | 4 | 5) => void
 }) {
   const sections = getCampaignReviewSections(draft, catalog, batchCustomerCount, batchGroupNames)
 
