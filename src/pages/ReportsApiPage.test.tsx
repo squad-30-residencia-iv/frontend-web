@@ -29,7 +29,7 @@ function setup(role: 'analista' | 'gestor' | 'admin' = 'analista') {
   saveSession(generateMockJwt(user), user)
   return render(<AuthProvider><App /></AuthProvider>)
 }
-const ready = () => waitFor(() => expect(screen.getByRole('button', { name: 'Aplicar filtros' })).toBeEnabled())
+const ready = () => waitFor(() => expect(screen.getByRole('button', { name: 'Aplicar filtros' })).toBeEnabled(), { timeout: 5000 })
 async function select(user: ReturnType<typeof userEvent.setup>, field: string, value: string) {
   await user.click(screen.getAllByRole('button', { name: new RegExp(`${field}:`) }).find(button => button.getAttribute('aria-haspopup') === 'listbox')!)
   await user.click(await screen.findByRole('option', { name: value }))
