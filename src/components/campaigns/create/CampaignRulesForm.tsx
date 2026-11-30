@@ -14,38 +14,6 @@ import { useFeedback } from '../../ui/useFeedback'
 import './CampaignRulesForm.css'
 
 type Rules = CampaignDraft['rules']
-interface MatchModeProps {
-  kind: 'conditions' | 'restrictions'
-  value: 'all' | 'any'
-  count: number
-  onChange: (value: 'all' | 'any') => void
-}
-
-function MatchMode({ kind, value, count, onChange }: MatchModeProps) {
-  const conditions = kind === 'conditions'
-  const noun = conditions ? 'condições' : 'restrições'
-  return <>
-    <fieldset className="campaign-rules-choice">
-      <legend>Como combinar as {noun}?</legend>
-      <label>
-        <input type="radio" name={conditions ? 'conditionMatch' : 'restrictionMatch'} value="all"
-          checked={value === 'all'} onChange={() => onChange('all')} />
-        <span><strong>Exigir todas</strong><small>Todas as {noun} precisam ser atendidas (E).</small></span>
-      </label>
-      <label>
-        <input type="radio" name={conditions ? 'conditionMatch' : 'restrictionMatch'} value="any"
-          checked={value === 'any'} onChange={() => onChange('any')} />
-        <span><strong>Basta uma</strong><small>Atender pelo menos uma das {noun} é suficiente (OU).</small></span>
-      </label>
-    </fieldset>
-    <p className="campaign-rules-match-help" role="status">
-      {count === 0 ? `Nenhuma ${conditions ? 'condição' : 'restrição'} cadastrada neste grupo.`
-        : count === 1 ? 'Com apenas uma regra, as duas opções têm o mesmo resultado. A combinação será usada ao adicionar outras.'
-          : value === 'all' ? `Todas as ${count} ${noun} deste grupo devem ser atendidas.`
-            : `Basta atender uma das ${count} ${noun} deste grupo.`}
-    </p>
-  </>
-}
 interface CampaignRulesFormProps {
   value: Rules
   errors: CampaignRulesErrors
@@ -120,11 +88,10 @@ export function CampaignRulesForm({ value, errors, onChange }: CampaignRulesForm
     />
     <section className="campaign-rules-panel" aria-labelledby="campaign-conditions-title">
       <h3 id="campaign-conditions-title">Condições para ganhar o voucher</h3>
-      <p>O que a compra precisa ter para o cliente <strong>ganhar</strong> (gerar) o voucher. Não vale para o uso depois.</p>
-      <MatchMode kind="conditions" value={value.conditionMatch} count={value.conditions.length}
-        onChange={conditionMatch => onChange({ ...value, conditionMatch })} />
+      <p>O que a compra precisa ter para o cliente <strong>ganhar</strong> (gerar) o voucher. Não vale para o uso depois. Todas as condições precisam ser atendidas.</p>
+      {value.conditions.length === 0 && <p className="campaign-rules-match-help" role="status">Nenhuma condição cadastrada neste grupo.</p>}
       {value.conditions.map((condition, index) => <Fragment key={condition.id}>
-        {index > 0 && <div className="campaign-rules-connector" aria-label="Combinação entre condições">{value.conditionMatch === 'all' ? 'E' : 'OU'}</div>}
+        {index > 0 && <div className="campaign-rules-connector" aria-label="Combinação entre condições">E</div>}
         <fieldset className="campaign-rules-item">
           <legend>Condição {' '}
             {index + 1}:
@@ -181,10 +148,9 @@ export function CampaignRulesForm({ value, errors, onChange }: CampaignRulesForm
         Faixa de valor que a compra precisa ter quando o cliente for <strong>usar</strong> o voucher. Não muda quem ganha.
         Produtos, dias e horários de uso ficam na etapa Uso do voucher.
       </p>
-      <MatchMode kind="restrictions" value={value.restrictionMatch} count={value.restrictions.length}
-        onChange={restrictionMatch => onChange({ ...value, restrictionMatch })} />
+      {value.restrictions.length === 0 && <p className="campaign-rules-match-help" role="status">Nenhuma restrição cadastrada neste grupo.</p>}
       {value.restrictions.map((restriction, index) => <Fragment key={restriction.id}>
-        {index > 0 && <div className="campaign-rules-connector" aria-label="Combinação entre restrições">{value.restrictionMatch === 'all' ? 'E' : 'OU'}</div>}
+        {index > 0 && <div className="campaign-rules-connector" aria-label="Combinação entre restrições">E</div>}
         <fieldset className="campaign-rules-item">
           <legend>Restrição {' '}
             {index + 1}:

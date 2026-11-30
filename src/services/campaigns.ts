@@ -283,15 +283,12 @@ export function campaignPersistBlocker(draft: CampaignDraft, input: CampaignPers
   if (draft.benefits.addedBenefits.length > 0) {
     return 'A API grava um benefício por alvo. Remova os benefícios extras antes de salvar.'
   }
-  if (draft.rules.conditionMatch === 'any') {
-    return 'A API só grava condições que valem juntas. A combinação "qualquer" não é enviada.'
-  }
   return null
 }
 
 export function campaignPersistNotices(draft: CampaignDraft): string[] {
   const notices = [draft.benefits.generationMode === 'batch'
-    ? 'Os vouchers deste lote ainda não são emitidos. O início da campanha é quando a emissão futura acontece; a validade em dias é o prazo de uso, igual para todos; o fim da campanha não encerra o voucher.'
+    ? 'Os vouchers são gerados no início da vigência. A validade em dias é o prazo de uso, igual para todos; o fim da campanha não encerra o voucher.'
     : 'Base de clientes e quantidade por concessão ficam só neste navegador.']
   return notices
 }

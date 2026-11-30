@@ -95,7 +95,9 @@ export function CreateCampaignPage({ campaignId }: CreateCampaignPageProps = {})
   const returnPath = campaignId ? `/campanhas/${campaignId}` : '/campanhas'
   const information = draft.information
   const dirty = JSON.stringify(draft) !== savedDraft || batchSelection !== null
-  const basicInformationComplete = Object.keys(validateCampaignInformation(draft, informationOptions)).length === 0
+  const basicInformationComplete = Object.keys(validateCampaignInformation(draft, {
+    requireFutureStart: informationOptions.requireFutureStart && step === 1,
+  })).length === 0
 
   useEffect(() => {
     const heading = formRef.current?.querySelector<HTMLElement>('h2')
