@@ -642,7 +642,7 @@ describe('Onde a campanha vale', () => {
       },
     }))
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    render(<><App /><FeedbackProvider /></>)
+    render(<><AppWithoutSessionGuard /><FeedbackProvider /></>)
     try {
       await user.click(screen.getByRole('button', { name: 'Continuar' }))
       act(() => { vi.setSystemTime(new Date(2026, 10, 30, 10, 2, 0)) })
