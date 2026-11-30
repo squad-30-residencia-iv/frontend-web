@@ -628,6 +628,33 @@ describe('Onde a campanha vale', () => {
     for (const checkbox of screen.getAllByRole('checkbox')) expect(checkbox).toBeEnabled()
   })
 
+  it('não marca Informações básicas como pendente só porque o relógio passou do início', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 30, 10, 0, 0))
+    localStorage.setItem(campaignDraftStorageKey, JSON.stringify({
+      ...initialCampaignDraft,
+      information: {
+        ...initialCampaignDraft.information,
+        name: 'Campanha de escopo',
+        start: '2026-11-30T10:00',
+        end: '2026-12-31T23:59',
+      },
+    }))
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    render(<><App /><FeedbackProvider /></>)
+    try {
+      await user.click(screen.getByRole('button', { name: 'Continuar' }))
+      act(() => { vi.setSystemTime(new Date(2026, 10, 30, 10, 2, 0)) })
+      await user.click(screen.getByRole('button', { name: 'Continuar' }))
+      await user.click(screen.getByRole('button', { name: 'Continuar' }))
+      expect(screen.getByRole('heading', { name: 'Onde a campanha vale' })).toBeVisible()
+      expect(within(screen.getByRole('complementary', { name: 'Resumo da configuração' })).getByText('Informações básicas').closest('li'))
+        .toHaveTextContent('Informações básicas: completo')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('não avança da terceira etapa com regras inválidas', async () => {
     const user = await openRules()
     await user.clear(screen.getByRole('textbox', { name: 'Valor' }))
