@@ -90,6 +90,20 @@
   margin-top: 10px;
 }
 
+.campaign-change {
+  background: color-mix(in srgb,var(--success) 10%,var(--surface));
+  color: var(--success);
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  align-self: end;
+}
+
+.campaign-change-negative {
+  color: var(--danger);
+  background: color-mix(in srgb,var(--danger) 8%,var(--surface));
+}
+
 .campaign-filters {
   display: flex;
   flex-wrap: wrap;
@@ -460,6 +474,10 @@
 
   .campaign-metric strong {
     font-size: 22px;
+  }
+
+  .campaign-change {
+    font-size: 8px;
   }
 
   .campaign-filters {

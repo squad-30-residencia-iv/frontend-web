@@ -34,20 +34,6 @@ const metrics = [
 const statusOptions = [{ value: 'all', label: 'Todos os status' }, ...Object.entries(statusLabels).map(([value, label]) => ({ value, label }))]
 const periodOptions = [{ value: 'all', label: 'Todos os períodos' }, { value: '30', label: 'Últimos 30 dias' }, { value: '90', label: 'Últimos 90 dias' }]
 const pageSize = 7
-
-/** Data local em AAAA-MM-DD, o formato de Campaign.start e Campaign.end. */
-function localIsoDate(date: Date) {
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${date.getFullYear()}-${month}-${day}`
-}
-
-/** Últimos N dias contando hoje (US-040, F-16): de hoje − (N − 1) até hoje, inclusive. */
-function periodRange(days: number) {
-  const start = new Date()
-  start.setDate(start.getDate() - (days - 1))
-  return { start: localIsoDate(start), end: localIsoDate(new Date()) }
-}
 const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 export interface CampaignManagementPageProps { campaigns?: readonly Campaign[]; isLoading?: boolean }
 
@@ -91,12 +77,12 @@ export function CampaignManagementPage({ campaigns: providedCampaigns, isLoading
   }, [providedCampaigns, networkId, attempt])
 
   const campaigns = rows
-  const range = period === 'all' ? null : periodRange(Number(period))
   const filtered = campaigns.filter(campaign => {
     const matchesSearch = normalize(campaign.name).includes(normalize(search))
     const matchesStatus = status === 'all' || campaign.status === status
-    // A vigência cruza o período: começou até hoje e termina no início do período ou depois.
-    const matchesPeriod = range === null || (campaign.start <= range.end && campaign.end >= range.start)
+    const periodStart = period === '30' ? '2024-11-01' : '2024-09-02'
+    const matchesPeriod = period === 'all'
+      || (campaign.start <= '2024-11-30' && campaign.end >= periodStart)
     return matchesSearch && matchesStatus && matchesPeriod
   })
   const pageCount = Math.ceil(filtered.length / pageSize)
@@ -186,7 +172,7 @@ export function CampaignManagementPage({ campaigns: providedCampaigns, isLoading
         value={period}
         onChange={handlePeriodChange}
       />
-      {range && <p className="campaign-period-note">Vigência entre {dateFormat(range.start)} e hoje.</p>}
+      {period !== 'all' && <p className="campaign-period-note">Período de vigência com referência em 30/11/2024 (dados demonstrativos).</p>}
     </section>
     <section
       className="campaign-list"

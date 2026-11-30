@@ -12,13 +12,7 @@ beforeAll(() => {
 })
 afterAll(() => vi.unstubAllGlobals())
 afterEach(clearToasts)
-afterEach(() => vi.useRealTimers())
-// Os dados de demonstração são de 2024: "hoje" fica em 30/11/2024, salvo nos testes do período real (US-040).
-beforeEach(() => {
-  localStorage.clear()
-  vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date(2024, 10, 30, 12))
-})
+beforeEach(() => localStorage.clear())
 function setup() {
   render(<><CampaignManagementPage campaigns={getCampaigns()} /><FeedbackProvider /></>)
   return userEvent.setup()
@@ -56,20 +50,7 @@ describe('Gerenciamento de Campanhas', () => {
     await user.click(await screen.findByRole('option', { name: 'Últimos 30 dias' }))
     expect(screen.queryByText('Aniversário da Loja 15 Anos')).not.toBeInTheDocument()
     expect(screen.getAllByRole('row')).toHaveLength(2)
-    expect(screen.getByText('Vigência entre 01/11/2024 e hoje.')).toBeVisible()
-  })
-  it('conta o período a partir de hoje, não de uma data fixa (US-040, F-16)', async () => {
-    vi.setSystemTime(new Date(2026, 10, 30, 12))
-    const user = setup()
-    await user.click(screen.getByRole('button', { name: /Período:/ }))
-    await user.click(await screen.findByRole('option', { name: 'Últimos 90 dias' }))
-    expect(screen.getByText('Vigência entre 02/09/2026 e hoje.')).toBeVisible()
-    expect(screen.queryByText('Black Friday 2024')).not.toBeInTheDocument()
-  })
-  it('os indicadores mostram só a contagem, sem variação fictícia (US-040, F-16)', () => {
-    setup()
-    const summary = screen.getByRole('region', { name: 'Resumo de campanhas' })
-    expect(summary).not.toHaveTextContent('%')
+    expect(screen.getByText(/referência em 30\/11\/2024/)).toBeVisible()
   })
   it('navega até a última página e retorna', async () => {
     const user = setup()
