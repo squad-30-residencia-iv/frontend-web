@@ -32,7 +32,26 @@ interface StoredCampaign extends MockCampaign {
   maxPurchaseAmount: number | null
   maxUsesPerVoucher: number | null
   scopes: ApiCampaignScope[]
+  redemptionTargets?: MockRedemptionTarget[]
+  redemptionWindows?: MockRedemptionWindow[]
 }
+
+/** Formato do GET da API (GH-070, D-4). */
+interface MockRedemptionTarget {
+  id: string
+  targetType: 'Category' | 'Product'
+  categoryId: string | null
+  productId: string | null
+  productCode: string | null
+}
+
+interface MockRedemptionWindow {
+  daysOfWeek: string[]
+  start: string
+  end: string
+}
+
+const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
 /** Lojas que o mock de establishments devolve, com os canais, para conferir o escopo (PR-11). */
 const mockStores: Record<string, { code: string; name: string; channels: string[] }> = {
@@ -105,6 +124,8 @@ function toResponse(campaign: MockCampaign, networkId: string, extra: Partial<St
     allowUseInSamePurchase: false,
     rejectionReason: campaign.rejectionReason ?? null,
     scopes: extra.scopes ?? campaign.scopes ?? [],
+    redemptionTargets: extra.redemptionTargets ?? [],
+    redemptionWindows: extra.redemptionWindows ?? [],
     items: campaign.items.map((item, index) => ({
       id: `${campaign.id}-${index}`,
       targetType: 'All',
@@ -291,6 +312,9 @@ export const campaignHandlers = [
       maxUsesPerVoucher: sourceStored?.maxUsesPerVoucher ?? 1,
       items: source.items.map(item => ({ ...item })),
       scopes: (sourceStored?.scopes ?? source.scopes ?? []).map(scope => ({ ...scope })),
+      // A duplicação copia o uso do voucher (GH-070, D-6).
+      redemptionTargets: (sourceStored?.redemptionTargets ?? []).map((target, index) => ({ ...target, id: `${id}-rt-${index}` })),
+      redemptionWindows: (sourceStored?.redemptionWindows ?? []).map(window => ({ ...window, daysOfWeek: [...window.daysOfWeek] })),
     }
     createdCampaigns.push(copy)
     return HttpResponse.json(toResponse(copy, copy.networkId, copy), { status: 201 })
@@ -316,4 +340,58 @@ export const campaignHandlers = [
   http.put('*/api/v1/campaigns/:id/voucher-validity', () => HttpResponse.json({ id: 'ok' })),
   http.put('*/api/v1/campaigns/:id/usage-restrictions', () => HttpResponse.json({ id: 'ok' })),
   http.put('*/api/v1/campaigns/:id/conditions', () => HttpResponse.json({ id: 'ok' })),
+  http.put('*/api/v1/campaigns/:id/redemption-targets', async ({ params, request }) => {
+    const campaign = findCampaign(String(params.id))
+    if (!campaign) return problem(404, 'Campanha não encontrada.', 'NOT_FOUND')
+    const body: unknown = await request.json()
+    if (!isRecord(body) || !Array.isArray(body.targets) || body.targets.length > 1000) {
+      return problem(400, 'Dados inválidos.', 'VALIDATION_ERROR')
+    }
+    const targets: MockRedemptionTarget[] = []
+    for (const [index, entry] of body.targets.entries()) {
+      if (!isRecord(entry)) return problem(400, 'Dados inválidos.', 'VALIDATION_ERROR')
+      const categoryId = typeof entry.categoryId === 'string' ? entry.categoryId : null
+      const productId = typeof entry.productId === 'string' ? entry.productId : null
+      const productCode = typeof entry.productCode === 'string' ? entry.productCode : null
+      if (entry.targetType === 'Category' && categoryId && !productId && !productCode) {
+        targets.push({ id: `${campaign.id}-rt-${index}`, targetType: 'Category', categoryId, productId: null, productCode: null })
+      } else if (entry.targetType === 'Product' && !categoryId && Boolean(productId) !== Boolean(productCode)) {
+        targets.push({ id: `${campaign.id}-rt-${index}`, targetType: 'Product', categoryId: null, productId, productCode })
+      } else {
+        return problem(400, 'Dados inválidos.', 'VALIDATION_ERROR')
+      }
+    }
+    const keys = targets.map(target => target.categoryId ?? target.productId ?? target.productCode)
+    if (new Set(keys).size !== keys.length) {
+      return problem(422, 'O mesmo alvo de resgate foi informado mais de uma vez.', 'CAMPAIGN_REDEMPTION_TARGET_DUPLICATED')
+    }
+    const stored = createdCampaigns.find(item => item.id === campaign.id)
+    if (stored) stored.redemptionTargets = targets
+    return HttpResponse.json(toResponse(campaign, stored?.networkId ?? '0199e3a0-0000-7000-8000-000000000001', stored))
+  }),
+  http.put('*/api/v1/campaigns/:id/redemption-windows', async ({ params, request }) => {
+    const campaign = findCampaign(String(params.id))
+    if (!campaign) return problem(404, 'Campanha não encontrada.', 'NOT_FOUND')
+    const body: unknown = await request.json()
+    if (!isRecord(body) || !Array.isArray(body.windows) || body.windows.length > 14) {
+      return problem(400, 'Dados inválidos.', 'VALIDATION_ERROR')
+    }
+    const time = /^([01]\d|2[0-3]):[0-5]\d$/
+    const windows: MockRedemptionWindow[] = []
+    for (const entry of body.windows) {
+      if (
+        !isRecord(entry) || !Array.isArray(entry.daysOfWeek) || entry.daysOfWeek.length === 0
+        || !entry.daysOfWeek.every(day => typeof day === 'string' && weekdays.includes(day))
+        || new Set(entry.daysOfWeek).size !== entry.daysOfWeek.length
+        || typeof entry.start !== 'string' || !time.test(entry.start)
+        || typeof entry.end !== 'string' || !time.test(entry.end)
+      ) {
+        return problem(400, 'Dados inválidos.', 'VALIDATION_ERROR')
+      }
+      windows.push({ daysOfWeek: entry.daysOfWeek.map(String), start: entry.start, end: entry.end })
+    }
+    const stored = createdCampaigns.find(item => item.id === campaign.id)
+    if (stored) stored.redemptionWindows = windows
+    return HttpResponse.json(toResponse(campaign, stored?.networkId ?? '0199e3a0-0000-7000-8000-000000000001', stored))
+  }),
 ]

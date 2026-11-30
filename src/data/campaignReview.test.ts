@@ -33,6 +33,7 @@ describe('Apresentação da revisão', () => {
       'Alvo e benefícios',
       'Regras e público',
       'Onde a campanha vale',
+      'Uso do voucher',
     ])
     expect(valueFor('001 — Loja Centro')).toBe('Virtual')
     expect(valueFor('Total previsto')).toBe('4 vouchers')

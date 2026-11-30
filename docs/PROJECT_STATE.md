@@ -1,6 +1,6 @@
 # 🧠 Estado Atual do Frontend (Project State)
 
-> Atualizado em 2026-11-29 (issue #60, onde a campanha vale; antes, issue #57, Relatórios, mesclado na staging). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
+> Atualizado em 2026-11-30 (issues #60 e #59 na staging; antes, issue #57, Relatórios). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
 
 ---
 
@@ -25,7 +25,8 @@ O que o portal faz hoje:
 
 ## 🚧 Tarefas em Andamento
 
-- [x] US-033 / issue #60: etapa 4, revisão e detalhe explicam **onde a campanha vale** (radios exclusivos, canais explicados, árvore Rede → Região → Loja → Canal, uma linha por local com o canal). Sem mudar o `PUT /scopes`. `npm run verify`: 44 arquivos, 427 testes. Build ok. Não commitado: aguarda revisão. Spec `completed/US-033-onde-a-campanha-vale.md`.
+- [x] US-034 / issue #59: etapa **Uso do voucher** (5) no assistente, com categorias/produtos de uso e janelas de dia e horário (inclusive a que vira a noite); etapa 3 separa ganhar de usar; `saveCampaignDraft` grava `PUT /redemption-targets` e `/redemption-windows` e o `GET` reabre. Revisão e detalhe em texto humano. Spec `completed/US-034-restricoes-no-resgate.md`; doc `CAMPAIGN_REDEMPTION.md`.
+- [x] US-033 / issue #60: etapa 4, revisão e detalhe explicam **onde a campanha vale** (radios exclusivos, canais explicados, árvore Rede → Região → Loja → Canal, uma linha por local com o canal). Sem mudar o `PUT /scopes`. Spec `completed/US-033-onde-a-campanha-vale.md`.
 - [x] US-032 / issue #57: estrutura de Relatórios sempre montada, catálogo/overview defensivos, quatro filtros reais, cancelamento e CSV aplicados implementados. Imagem do Figma recebida: gráficos com mesma largura, rosca e tabelas compactas. Verify aprovado (419 testes/43 arquivos) e build aprovado. Conferência visual no navegador indisponível: host integrado indisponível e Chrome não autorizado. Veja `REPORTS.md` e spec `completed/US-032-relatorios-issue57.md`.
 - [x] US-030: `/grupos` do administrador e lote do assistente com `PUT /customer-groups`. Spec `completed/US-030-grupos-de-clientes.md`. Commit `d90c9b8`.
 - [x] US-031: stepper, revisão e resumo abrem a etapa já passada. Spec `completed/US-031-navegacao-etapas-verdes.md`. Commit `9326016`.
@@ -51,7 +52,6 @@ O que o portal faz hoje:
 
 - Emissão automática do lote na virada da vigência (backend ainda não emite).
 - Público elegível `Restricted` alinhado ao satélite (portal ainda manda `AllCustomers`).
-- Etapa de restrições no resgate (`redemption-targets` / `redemption-windows`).
 - Combinação OU (“basta uma”) no motor.
 - Tags de campanha e redesenho dos filtros do dashboard.
 
@@ -59,6 +59,7 @@ O que o portal faz hoje:
 
 ## ✅ Últimas Entregas Concluídas
 
+- US-034 (issue #59, 2026-11-29): etapa **Uso do voucher** entre **Onde vale** e a Revisão (agora etapa 6). Listas vazias = uso igual ao de hoje; a submissão não exige a etapa. Spec `completed/US-034-restricoes-no-resgate.md`.
 - US-033 (issue #60, 2026-11-29): etapa 4 **Onde a campanha vale** com dois radios, explicação de canais e da união de lojas e a prévia em árvore. Revisão e detalhe listam cada local com o seu canal. Spec `completed/US-033-onde-a-campanha-vale.md`.
 - Vigência na criação (2026-11-23): campanha nova abre com início no minuto atual e fim vazio; **Continuar** recusa início anterior ao agora. Rascunho reaberto da API não perde a vigência já salva. Commit `4c01f47`.
 - US-031 (navegação do assistente): etapas verdes do stepper, **Editar** da revisão e itens completos do resumo abrem a etapa. Resumo: **Alvos, benefícios e quantidade**. Spec `completed/US-031-navegacao-etapas-verdes.md`. Commit `9326016`.

@@ -31,6 +31,8 @@ import { CampaignRulesForm } from '../components/campaigns/create/CampaignRulesF
 import { validateCampaignRules, type CampaignRulesErrors } from '../data/campaignRules'
 import { CampaignInformationForm } from '../components/campaigns/create/CampaignInformationForm'
 import { CampaignScopeForm } from '../components/campaigns/create/CampaignScopeForm'
+import { CampaignRedemptionForm } from '../components/campaigns/create/CampaignRedemptionForm'
+import type { CampaignRedemptionErrors } from '../data/campaignRedemption'
 import { campaignStores, type CampaignScopeErrors } from '../data/campaignScope'
 import { CampaignReview } from '../components/campaigns/create/CampaignReview'
 import { categoryOptions, productOptions } from '../data/campaignBenefits'
@@ -48,7 +50,9 @@ import { fetchCustomerGroups, previewCustomerGroups } from '../services/customer
 import { ApiProblemError } from '../services/problemDetails'
 import './CreateCampaignPage.css'
 
-const steps = ['Informações', 'Alvos e benefícios', 'Regras e público', 'Onde vale', 'Revisão']
+const steps = ['Informações', 'Alvos e benefícios', 'Regras e público', 'Onde vale', 'Uso do voucher', 'Revisão']
+
+type WizardStep = 1 | 2 | 3 | 4 | 5 | 6
 
 type EditPhase = 'ready' | 'loading' | 'locked' | 'missing' | 'forbidden' | 'error'
 
@@ -73,13 +77,15 @@ export function CreateCampaignPage({ campaignId }: CreateCampaignPageProps = {})
   const [editAttempt, setEditAttempt] = useState(0)
   const [savedDraft, setSavedDraft] = useState(() => JSON.stringify(draft))
   const [errors, setErrors] = useState<CampaignInformationErrors>({})
-  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1)
+  const [step, setStep] = useState<WizardStep>(1)
   const [visitedBenefits, setVisitedBenefits] = useState(false)
   const [benefitsErrors, setBenefitsErrors] = useState<CampaignBenefitsErrors>({})
   const [visitedRules, setVisitedRules] = useState(false)
   const [rulesErrors, setRulesErrors] = useState<CampaignRulesErrors>({})
   const [visitedScope, setVisitedScope] = useState(false)
   const [scopeErrors, setScopeErrors] = useState<CampaignScopeErrors>({})
+  const [visitedRedemption, setVisitedRedemption] = useState(false)
+  const [redemptionErrors, setRedemptionErrors] = useState<CampaignRedemptionErrors>({})
   const [catalog, setCatalog] = useState<PortalCatalog | null>(null)
   const [saving, setSaving] = useState(false)
   const pendingFocusRef = useRef<string | null>(null)
@@ -145,6 +151,7 @@ export function CreateCampaignPage({ campaignId }: CreateCampaignPageProps = {})
         setVisitedBenefits(true)
         setVisitedRules(true)
         setVisitedScope(true)
+        setVisitedRedemption(true)
         setEditPhase('ready')
       })
       .catch(() => { if (!cancelled) setEditPhase('error') })
@@ -216,16 +223,13 @@ export function CreateCampaignPage({ campaignId }: CreateCampaignPageProps = {})
     setScopeErrors({})
   }
 
+  function handleRedemptionChange(redemption: CampaignDraft['redemption']) {
+    setDraft(current => ({ ...current, redemption }))
+    setRedemptionErrors({})
+  }
+
   function handleBack() {
-    if (step === 5) {
-      setStep(4)
-      return
-    }
-    if (step === 4) {
-      setStep(3)
-      return
-    }
-    setStep(step === 3 ? 2 : 1)
+    if (step > 1) setStep((step - 1) as WizardStep)
   }
 
   function handleNavigate(path: string) {
@@ -307,6 +311,7 @@ export function CreateCampaignPage({ campaignId }: CreateCampaignPageProps = {})
     setBenefitsErrors(validation.benefits)
     setRulesErrors(validation.rules)
     setScopeErrors(validation.scope)
+    setRedemptionErrors(validation.redemption)
 
     if (validation.firstInvalid) {
       const { step: invalidStep, field } = validation.firstInvalid
@@ -327,7 +332,13 @@ export function CreateCampaignPage({ campaignId }: CreateCampaignPageProps = {})
         })
         return
       }
+      setVisitedRedemption(true)
       setStep(5)
+      return
+    }
+
+    if (step === 5) {
+      setStep(6)
       return
     }
 
@@ -421,12 +432,13 @@ export function CreateCampaignPage({ campaignId }: CreateCampaignPageProps = {})
     && !benefitValidation.customerBase
     && !benefitValidation.quantityPerCustomer
 
-  const requirements: { label: string; complete: boolean; step: 1 | 2 | 3 | 4 | 5 }[] = [
+  const requirements: { label: string; complete: boolean; step: WizardStep }[] = [
     { label: 'Informações básicas', complete: basicInformationComplete, step: 1 },
     { label: 'Alvos, benefícios e quantidade', complete: benefitsComplete && quantityComplete, step: 2 },
     { label: 'Público elegível', complete: visitedRules && draft.rules.audience === 'all', step: 3 },
     { label: 'Onde a campanha vale', complete: visitedScope, step: 4 },
-    { label: 'Condições de geração', complete: step === 5 && validateCampaignDraft(draft, draftCatalog, batchCustomerCount, informationOptions).firstInvalid === null, step: 5 },
+    { label: 'Uso do voucher', complete: visitedRedemption, step: 5 },
+    { label: 'Condições de geração', complete: step === 6 && validateCampaignDraft(draft, draftCatalog, batchCustomerCount, informationOptions).firstInvalid === null, step: 6 },
   ]
   const pageTitle = editing ? 'Editar rascunho' : 'Criar nova campanha'
   const breadcrumbs = [
@@ -479,7 +491,7 @@ export function CreateCampaignPage({ campaignId }: CreateCampaignPageProps = {})
         <nav aria-label="Etapas da criação" className="create-campaign-steps">
           <ol>
             {steps.map((stepLabel, index) => {
-              const stepNumber = (index + 1) as 1 | 2 | 3 | 4 | 5
+              const stepNumber = (index + 1) as WizardStep
               const complete = stepNumber < step
               return (
                 <li
@@ -543,7 +555,14 @@ export function CreateCampaignPage({ campaignId }: CreateCampaignPageProps = {})
             stores={storeChoices}
             onChange={handleScopeChange}
           />}
-          {step === 5 && <>
+          {step === 5 && <CampaignRedemptionForm
+            value={draft.redemption}
+            errors={redemptionErrors}
+            categories={benefitChoices.categories}
+            products={benefitChoices.products}
+            onChange={handleRedemptionChange}
+          />}
+          {step === 6 && <>
             <CampaignReview
               draft={draft}
               catalog={draftCatalog}
@@ -624,7 +643,7 @@ export function CreateCampaignPage({ campaignId }: CreateCampaignPageProps = {})
               variant="secondary"
               onPress={handleSaveDraft}
             >Salvar rascunho</Button>}
-            <Button type="submit" endIcon={ArrowRight}>{saving ? 'Salvando…' : step === 5 ? (editing ? 'Salvar alterações' : 'Salvar campanha') : 'Continuar'}</Button>
+            <Button type="submit" endIcon={ArrowRight}>{saving ? 'Salvando…' : step === 6 ? (editing ? 'Salvar alterações' : 'Salvar campanha') : 'Continuar'}</Button>
           </footer>
         </form>
         <Modal

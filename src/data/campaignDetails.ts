@@ -64,8 +64,15 @@ const referenceDetails: CampaignDetails = {
       items: [
         { label: 'Público elegível', value: 'Todos os clientes' },
         { label: 'Condição de geração', value: 'Compra maior ou igual a R$ 200,00' },
-        { label: 'Restrição de uso', value: 'Compra mínima de R$ 100,00 · sem máximo' },
+        { label: 'Valor da compra para usar', value: 'Compra mínima de R$ 100,00 · sem máximo' },
         { label: 'Combinação das regras', value: 'Todas as condições e restrições — E' },
+      ],
+    },
+    {
+      title: 'Uso do voucher',
+      items: [
+        { label: 'Onde usar', value: 'Mesmos produtos da concessão' },
+        { label: 'Quando usar', value: 'Qualquer dia e horário' },
       ],
     },
     {
@@ -132,8 +139,15 @@ function buildInfoSections(campaign: Campaign): CampaignInfoSection[] {
       items: [
         { label: 'Público elegível', value: 'Todos os clientes' },
         { label: 'Condição de geração', value: 'Compra maior ou igual a R$ 200,00 (exemplo)' },
-        { label: 'Restrição de uso', value: 'Compra mínima de R$ 100,00 · sem máximo (exemplo)' },
+        { label: 'Valor da compra para usar', value: 'Compra mínima de R$ 100,00 · sem máximo (exemplo)' },
         { label: 'Combinação das regras', value: 'Todas as condições e restrições — E' },
+      ],
+    },
+    {
+      title: 'Uso do voucher',
+      items: [
+        { label: 'Onde usar', value: 'Mesmos produtos da concessão (exemplo)' },
+        { label: 'Quando usar', value: 'Qualquer dia e horário (exemplo)' },
       ],
     },
     {

@@ -119,8 +119,8 @@ export function CampaignRulesForm({ value, errors, onChange }: CampaignRulesForm
       errorMessage={errors.audience}
     />
     <section className="campaign-rules-panel" aria-labelledby="campaign-conditions-title">
-      <h3 id="campaign-conditions-title">Condições</h3>
-      <p>Defina o que o cliente precisa atender para gerar o voucher.</p>
+      <h3 id="campaign-conditions-title">Condições para ganhar o voucher</h3>
+      <p>O que a compra precisa ter para o cliente <strong>ganhar</strong> (gerar) o voucher. Não vale para o uso depois.</p>
       <MatchMode kind="conditions" value={value.conditionMatch} count={value.conditions.length}
         onChange={conditionMatch => onChange({ ...value, conditionMatch })} />
       {value.conditions.map((condition, index) => <Fragment key={condition.id}>
@@ -176,8 +176,11 @@ export function CampaignRulesForm({ value, errors, onChange }: CampaignRulesForm
       >Adicionar condição +</Button>
     </section>
     <section className="campaign-rules-panel" aria-labelledby="campaign-restrictions-title">
-      <h3 id="campaign-restrictions-title">Restrições</h3>
-      <p>Defina os limites da compra e como eles devem ser combinados.</p>
+      <h3 id="campaign-restrictions-title">Valor da compra para usar o voucher</h3>
+      <p>
+        Faixa de valor que a compra precisa ter quando o cliente for <strong>usar</strong> o voucher. Não muda quem ganha.
+        Produtos, dias e horários de uso ficam na etapa Uso do voucher.
+      </p>
       <MatchMode kind="restrictions" value={value.restrictionMatch} count={value.restrictions.length}
         onChange={restrictionMatch => onChange({ ...value, restrictionMatch })} />
       {value.restrictions.map((restriction, index) => <Fragment key={restriction.id}>

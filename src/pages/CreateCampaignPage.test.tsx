@@ -666,6 +666,8 @@ describe('Onde a campanha vale', () => {
     await user.click(within(channels).getByRole('checkbox', { name: 'Físico' }))
     await user.click(within(channels).getByRole('checkbox', { name: 'Virtual' }))
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(screen.getByRole('heading', { name: 'Uso do voucher' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(screen.getByRole('heading', { name: 'Revisão' })).toBeVisible()
     expect(screen.queryByText('Campanha salva como rascunho.')).not.toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Onde a campanha vale' })).toHaveTextContent('Físico e Virtual')
@@ -683,6 +685,7 @@ describe('Onde a campanha vale', () => {
     await user.click(screen.getByRole('button', { name: 'Adicionar loja 001 — Loja Centro' }))
     const channels = screen.getByRole('group', { name: 'Canais das lojas específicas' })
     await user.click(within(channels).getByRole('checkbox', { name: 'Virtual' }))
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(screen.getByRole('heading', { name: 'Revisão' })).toBeVisible()
     expect(screen.getByRole('region', { name: 'Onde a campanha vale' })).toHaveTextContent('Loja Shopping')
@@ -757,6 +760,7 @@ async function openReview() {
     networkChannels: ['physical', 'virtual'],
   })
   await user.click(screen.getByRole('button', { name: 'Continuar' }))
+  await user.click(screen.getByRole('button', { name: 'Continuar' }))
   return user
 }
 
@@ -786,6 +790,7 @@ describe('Lote por grupos cadastrados', () => {
     expect(screen.getByText('O total do lote excede a quantidade máxima da campanha.')).toBeVisible()
     await user.clear(maximum)
     await user.type(maximum, '4')
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
@@ -841,6 +846,10 @@ describe('Revisão geral', () => {
     expect(within(progress).getByRole('button', { name: 'Alvos e benefícios, etapa concluída. Abrir etapa.' })).toBeVisible()
     expect(within(progress).getByRole('button', { name: 'Regras e público, etapa concluída. Abrir etapa.' })).toBeVisible()
     expect(within(progress).getByRole('button', { name: 'Onde vale, etapa concluída. Abrir etapa.' })).toBeVisible()
+    expect(within(progress).getByRole('button', { name: 'Uso do voucher, etapa concluída. Abrir etapa.' })).toBeVisible()
+    const usage = screen.getByRole('region', { name: 'Uso do voucher' })
+    expect(usage).toHaveTextContent('Mesmos produtos da concessão')
+    expect(usage).toHaveTextContent('Qualquer dia e horário')
     expect(within(progress).queryByRole('button', { name: 'Revisão, etapa concluída. Abrir etapa.' })).not.toBeInTheDocument()
   })
 
@@ -870,6 +879,8 @@ describe('Revisão geral', () => {
   it('volta ao escopo, permite corrigir dados e atualiza a revisão', async () => {
     const user = await openReview()
     await user.click(screen.getByRole('button', { name: 'Voltar' }))
+    expect(screen.getByRole('heading', { name: 'Uso do voucher' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Voltar' }))
     expect(screen.getByRole('radio', { name: 'Toda a rede' })).toBeChecked()
     const channels = screen.getByRole('group', { name: 'Canais de toda a rede' })
     await user.click(within(channels).getByRole('checkbox', { name: 'Virtual' }))
@@ -879,7 +890,7 @@ describe('Revisão geral', () => {
     const name = screen.getByRole('textbox', { name: 'Nome da campanha' })
     await user.clear(name)
     await user.type(name, 'Campanha revisada')
-    for (let step = 1; step <= 4; step += 1) await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    for (let step = 1; step <= 5; step += 1) await user.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(screen.getByRole('region', { name: 'Informações' })).toHaveTextContent('Campanha revisada')
     expect(screen.getByRole('region', { name: 'Onde a campanha vale' })).not.toHaveTextContent('Virtual')
   })
@@ -945,6 +956,8 @@ async function continueToReview(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByRole('heading', { name: 'Onde a campanha vale' })
   await user.type(screen.getByRole('textbox', { name: 'Buscar lojas' }), 'Centro')
   await screen.findByRole('button', { name: /Loja Centro/ })
+  await user.click(screen.getByRole('button', { name: 'Continuar' }))
+  await screen.findByRole('heading', { name: 'Uso do voucher' })
   await user.click(screen.getByRole('button', { name: 'Continuar' }))
   expect(await screen.findByRole('heading', { name: 'Revisão' })).toBeVisible()
 }
@@ -1023,5 +1036,80 @@ describe('Rascunho na API', () => {
     expect(await screen.findByText('Esta conta não cria campanha.')).toBeVisible()
     expect(post).not.toHaveBeenCalled()
     post.mockRestore()
+  })
+})
+
+async function openUsage(redemption = initialCampaignDraft.redemption) {
+  localStorage.setItem(campaignDraftStorageKey, JSON.stringify({
+    ...initialCampaignDraft,
+    information: { ...initialCampaignDraft.information, name: 'Campanha de uso' },
+    scope: { ...initialCampaignDraft.scope, mode: 'network', networkChannels: ['physical'] },
+    redemption,
+  }))
+  const user = setup()
+  for (let step = 1; step <= 4; step += 1) await user.click(screen.getByRole('button', { name: 'Continuar' }))
+  return user
+}
+
+describe('Uso do voucher (US-034)', () => {
+  it('etapa 3 separa a condição para ganhar do valor para usar', async () => {
+    await openRules()
+    expect(screen.getByRole('heading', { name: 'Condições para ganhar o voucher' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Valor da compra para usar o voucher' })).toBeVisible()
+    expect(screen.getByText(/Não muda quem ganha/)).toBeVisible()
+  })
+
+  it('a etapa vazia avança e a revisão mostra o uso igual ao de hoje', async () => {
+    const user = await openUsage()
+    expect(screen.getByRole('heading', { name: 'Uso do voucher' })).toHaveFocus()
+    const progress = screen.getByRole('navigation', { name: 'Etapas da criação' })
+    expect(within(progress).getByText('Uso do voucher').closest('li')).toHaveAttribute('aria-current', 'step')
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    const usage = screen.getByRole('region', { name: 'Uso do voucher' })
+    expect(usage).toHaveTextContent('Onde usar:Mesmos produtos da concessão')
+    expect(usage).toHaveTextContent('Quando usar:Qualquer dia e horário')
+    expect(screen.getByRole('region', { name: 'Regras e público' })).toHaveTextContent('Condição para ganhar:')
+    expect(screen.getByRole('region', { name: 'Regras e público' })).toHaveTextContent('Valor da compra para usar:')
+  })
+
+  it('não avança com janela sem dia e foca o primeiro dia', async () => {
+    const user = await openUsage()
+    await user.click(screen.getByRole('button', { name: 'Adicionar janela +' }))
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    expect(screen.getByText('Marque ao menos um dia.')).toBeVisible()
+    const days = screen.getByRole('group', { name: 'Dias da janela 1' })
+    expect(within(days).getByRole('checkbox', { name: 'Segunda' })).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'Uso do voucher' })).toBeVisible()
+  })
+
+  it('janela que vira a noite avisa, avança e aparece na revisão', async () => {
+    const user = await openUsage()
+    await user.click(screen.getByRole('button', { name: 'Adicionar janela +' }))
+    await user.click(within(screen.getByRole('group', { name: 'Dias da janela 1' })).getByRole('checkbox', { name: 'Sexta' }))
+    const window = screen.getByRole('group', { name: 'Janela 1' })
+    fireEvent.change(within(window).getByLabelText('Início'), { target: { value: '22:00' } })
+    fireEvent.change(within(window).getByLabelText('Fim'), { target: { value: '01:59' } })
+    expect(within(window).getByText('Esta janela passa da meia-noite e termina no dia seguinte.')).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(screen.getByRole('region', { name: 'Uso do voucher' })).toHaveTextContent('Sexta, 22:00–01:59 (vira a noite)')
+  })
+
+  it('mostra categorias e janelas salvas no rascunho e abre a etapa pelo Editar', async () => {
+    const user = await openUsage({
+      categoryIds: ['category-fashion'],
+      productIds: [],
+      windows: [{ id: 'w1', days: ['Saturday', 'Sunday'], start: '08:00', end: '12:00' }],
+    })
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    const usage = screen.getByRole('region', { name: 'Uso do voucher' })
+    expect(usage).toHaveTextContent('Categoria: Moda')
+    expect(usage).toHaveTextContent('Sábado e domingo, 08:00–12:00')
+
+    await user.click(screen.getByRole('button', { name: 'Editar Uso do voucher' }))
+    expect(screen.getByRole('heading', { name: 'Uso do voucher' })).toHaveFocus()
+    expect(within(screen.getByRole('group', { name: 'Dias da janela 1' })).getByRole('checkbox', { name: 'Sábado' })).toBeChecked()
   })
 })
