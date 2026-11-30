@@ -8,7 +8,7 @@
 
 - **Sprint:** Sprint 1
 - **Foco:** Com `VITE_USE_MOCK=false`, o portal autentica e mostra `profile.name`, lista campanhas, grava o rascunho (incluindo grupos do lote) e, no detalhe de um Guid, o analista submete e o gestor aprova ou reprova. A barra de uso é a parcela do limite já confirmada ou reservada. Com `networkId`, vouchers, histórico, relatórios e auditoria leem a API. Na criação, a validade do voucher é só em dias, o desconto é único, a vigência começa no horário atual (fim vazio) e o lote grava `PUT /customer-groups`. O administrador mantém cadastros, aplicações satélite e grupos de CPF. Pausar e encerrar campanhas de Guid usam a API.
-- **Última atualização:** 2026-11-25 (US-032 / issue #57 na `main`; US-030, US-031 e vigência na `staging`).
+- **Última atualização:** 2026-11-30 (aviso do lote na revisão; US-036 fechada na memória).
 
 O que o portal faz hoje:
 
@@ -25,7 +25,7 @@ O que o portal faz hoje:
 
 ## 🚧 Tarefas em Andamento
 
-- [x] US-036: removidos os rádios Exigir todas / Basta uma e os campos `conditionMatch` / `restrictionMatch`. A API só avalia E. Spec `in-progress/US-036-remover-combinacao-ou.md` até o save-session.
+- [x] US-036: removidos os rádios Exigir todas / Basta uma e os campos `conditionMatch` / `restrictionMatch`. A API só avalia E. Spec `completed/US-036-remover-combinacao-ou.md`. Commit `ab74b82`.
 - [x] US-034 / issue #59: etapa **Uso do voucher** (5) no assistente, com categorias/produtos de uso e janelas de dia e horário (inclusive a que vira a noite); etapa 3 separa ganhar de usar; `saveCampaignDraft` grava `PUT /redemption-targets` e `/redemption-windows` e o `GET` reabre. Revisão e detalhe em texto humano. Spec `completed/US-034-restricoes-no-resgate.md`; doc `CAMPAIGN_REDEMPTION.md`.
 - [x] US-033 / issue #60: etapa 4, revisão e detalhe explicam **onde a campanha vale** (radios exclusivos, canais explicados, árvore Rede → Região → Loja → Canal, uma linha por local com o canal). Sem mudar o `PUT /scopes`. Spec `completed/US-033-onde-a-campanha-vale.md`.
 - [x] US-032 / issue #57: estrutura de Relatórios sempre montada, catálogo/overview defensivos, quatro filtros reais, cancelamento e CSV aplicados implementados. Imagem do Figma recebida: gráficos com mesma largura, rosca e tabelas compactas. Verify aprovado (419 testes/43 arquivos) e build aprovado. Conferência visual no navegador indisponível: host integrado indisponível e Chrome não autorizado. Veja `REPORTS.md` e spec `completed/US-032-relatorios-issue57.md`.
@@ -51,7 +51,7 @@ O que o portal faz hoje:
 
 ### Fora do ponto atual (próximas entregas)
 
-- Emissão automática do lote na virada da vigência (backend ainda não emite).
+- Emissão do lote: o backend (GH-079) gera os vouchers no início da vigência. O portal não tem tela nova; a revisão do lote avisa isso.
 - Público elegível `Restricted` alinhado ao satélite (portal ainda manda `AllCustomers`).
 - Combinação OU nas condições: cancelada (a API só avalia E). A US-036 removeu o rádio do portal.
 - Tags de campanha e redesenho dos filtros do dashboard.
@@ -60,6 +60,8 @@ O que o portal faz hoje:
 
 ## ✅ Últimas Entregas Concluídas
 
+- Aviso do lote (2026-11-30): a revisão da campanha em lote diz que os vouchers são gerados no início da vigência. A validade em dias continua sendo o prazo de uso. Sem tela nova. O job é o da GH-079 no backend. `npm run verify`: 46 arquivos, 447 testes.
+- US-036 (2026-11-30): saíram os rádios Exigir todas / Basta uma e os campos `conditionMatch` / `restrictionMatch`. Entre as regras o conector continua **E**. Spec `completed/US-036-remover-combinacao-ou.md`. Commit `ab74b82`.
 - US-034 (issue #59, 2026-11-29): etapa **Uso do voucher** entre **Onde vale** e a Revisão (agora etapa 6). Listas vazias = uso igual ao de hoje; a submissão não exige a etapa. Spec `completed/US-034-restricoes-no-resgate.md`.
 - US-033 (issue #60, 2026-11-29): etapa 4 **Onde a campanha vale** com dois radios, explicação de canais e da união de lojas e a prévia em árvore. Revisão e detalhe listam cada local com o seu canal. Spec `completed/US-033-onde-a-campanha-vale.md`.
 - Vigência na criação (2026-11-23): campanha nova abre com início no minuto atual e fim vazio; **Continuar** recusa início anterior ao agora. Rascunho reaberto da API não perde a vigência já salva. Commit `4c01f47`.

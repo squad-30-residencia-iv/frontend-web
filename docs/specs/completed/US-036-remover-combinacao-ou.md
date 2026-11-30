@@ -1,6 +1,6 @@
 # Especificacao Tecnica: US-036 - Remover combinacao OU no assistente
 
-> Status: In Progress
+> Status: Completed
 > Historia de Usuario Relacionada: cancelamento da GH-078 / US-035. A API so avalia condicoes em E; o radio Basta uma nao e persistido.
 > Responsavel: Danilo Araujo
 > Data: 2026-11-30

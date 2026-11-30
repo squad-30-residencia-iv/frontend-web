@@ -9,6 +9,7 @@ import {
   redemptionTargetsBody,
   redemptionWindowsBody,
   campaignPersistBlocker,
+  campaignPersistNotices,
   campaignToDraft,
   duplicateCampaign,
   fetchCampaignDetails,
@@ -79,6 +80,14 @@ describe('campanhas da rede', () => {
       expect(localStorage.getItem(campaignDraftStorageKey)).toBe(original)
       expect(readSavedCampaignId()).toBeNull()
     } finally { post.mockRestore(); put.mockRestore() }
+  })
+
+  it('avisa que o lote é gerado no início da vigência', () => {
+    const draft = structuredClone(initialCampaignDraft)
+    draft.benefits.generationMode = 'batch'
+    expect(campaignPersistNotices(draft)[0]).toBe(
+      'Os vouchers são gerados no início da vigência. A validade em dias é o prazo de uso, igual para todos; o fim da campanha não encerra o voucher.',
+    )
   })
 
   it('aceita o lote quando a união cabe no teto e recusa quando passa', () => {
