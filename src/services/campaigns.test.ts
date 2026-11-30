@@ -16,6 +16,7 @@ import {
   formatBenefit,
   campaignItemBody,
   saveCampaignDraft,
+  partialSaveNote,
   scopeBody,
   scopeSummary,
   toHomeOverview,
@@ -176,7 +177,10 @@ describe('campanhas da rede', () => {
       scope: networkScope,
     }
 
-    await expect(saveCampaignDraft('0199e3a0-0000-7000-8000-000000000001', draft, null)).rejects.toThrow('Falha ao gravar os itens.')
+    // A campanha já existe: a mensagem diz onde parou e que salvar de novo completa (US-041, F-07).
+    await expect(saveCampaignDraft('0199e3a0-0000-7000-8000-000000000001', draft, null)).rejects.toThrow(
+      `Falha ao gravar os itens. ${partialSaveNote('Alvos e benefícios')}`,
+    )
     const id = readSavedCampaignId()
     expect(posts).toHaveLength(1)
     expect(id).toBeTruthy()
@@ -481,3 +485,29 @@ describe('uso do voucher na API (US-034)', () => {
     ])
   })
 })
+
+describe('gravação do rascunho que para no meio (US-041, F-07)', () => {
+  const networkId = '0199e3a0-0000-7000-8000-000000000001'
+  const draft = {
+    ...initialCampaignDraft,
+    information: { ...initialCampaignDraft.information, name: 'Campanha da API' },
+    scope: networkScope,
+  }
+
+  it('falha no POST inicial não fala em rascunho gravado', async () => {
+    localStorage.clear()
+    server.use(http.post('*/api/v1/campaigns', () => HttpResponse.json({ detail: 'Rede inativa.' }, { status: 422 })))
+
+    await expect(saveCampaignDraft(networkId, draft, null)).rejects.toThrow(/^Rede inativa\.$/)
+    expect(readSavedCampaignId()).toBeNull()
+  })
+
+  it('num rascunho que já existia, a recusa do escopo aponta "Onde vale"', async () => {
+    server.use(http.put('*/api/v1/campaigns/:id/scopes', () => HttpResponse.json({ detail: 'Loja inativa.' }, { status: 422 })))
+
+    await expect(saveCampaignDraft(networkId, draft, '0199e3a0-0000-7000-8000-000000000111')).rejects.toThrow(
+      `Loja inativa. ${partialSaveNote('Onde vale')}`,
+    )
+  })
+})
+

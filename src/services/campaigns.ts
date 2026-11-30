@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { api } from './api'
-import { problemMessage, toProblemError } from './problemDetails'
+import { ApiProblemError, problemMessage, toProblemError } from './problemDetails'
 import { newCampaignBenefits, parseDiscount, parseProductCodes } from '../data/campaignBenefits'
 import { writeSavedCampaignId } from '../data/campaignDraft'
 import { newCampaignRules } from '../data/campaignRules'
@@ -238,6 +238,17 @@ export async function loadHomeFromSession(networkId: string | null): Promise<Hom
 
 const guidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const genericSaveMessage = 'Não foi possível registrar a campanha. Seus dados continuam nesta tela; tente novamente.'
+
+/** Complemento da mensagem quando a campanha já existe na API e a gravação parou numa etapa (US-041, F-07). */
+export function partialSaveNote(step: string) {
+  return `O rascunho já está na lista de campanhas, mas a gravação parou em "${step}" e não foi concluída. `
+    + 'Seus dados continuam nesta tela: salve de novo para completar.'
+}
+
+function partialSaveError(problem: Error, step: string): Error {
+  const message = `${problem.message} ${partialSaveNote(step)}`
+  return problem instanceof ApiProblemError ? new ApiProblemError(message, problem.codes) : new Error(message)
+}
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
 export function isCampaignGuid(value: string) {
@@ -392,6 +403,10 @@ export async function saveCampaignDraft(
   if (blocker) throw new Error(blocker)
 
   let id = existingId
+  // A gravação é uma sequência de chamadas, sem endpoint único (US-041, F-07): se uma falha depois de a campanha existir,
+  // a mensagem diz em que etapa do assistente parou e que salvar de novo completa (o id já fica guardado).
+  let campaignExists = Boolean(existingId)
+  let step = 'Informações'
   try {
     const details = {
       name: draft.information.name.trim(),
@@ -403,6 +418,7 @@ export async function saveCampaignDraft(
       const { data } = await api.post<unknown>('/api/v1/campaigns', { networkId, ...details })
       id = readApiCampaign(data).id
       writeSavedCampaignId(id)
+      campaignExists = true
     } else {
       await api.put(`/api/v1/campaigns/${id}`, details)
     }
@@ -411,13 +427,16 @@ export async function saveCampaignDraft(
       ? Number(draft.benefits.quantityPerCustomer)
       : Number(draft.benefits.limitPerCustomer)
     const firstRestriction = draft.rules.restrictions[0]
+    step = 'Alvos e benefícios'
     await api.put(`/api/v1/campaigns/${id}/items`, { items: campaignItemBody(draft, context.products) })
     await api.put(`/api/v1/campaigns/${id}/quantities`, {
       totalVoucherLimit: Number(draft.benefits.maxVouchers),
       perCustomerVoucherLimit: perCustomer,
     })
     await api.put(`/api/v1/campaigns/${id}/customer-groups`, { groupIds: [...groupIds] })
+    step = 'Regras e público'
     await api.put(`/api/v1/campaigns/${id}/audience`, { audienceType: 'AllCustomers' })
+    step = 'Informações'
     await api.put(`/api/v1/campaigns/${id}/voucher-validity`, {
       type: 'Relative',
       amount: Number(draft.information.voucherDurationDays),
@@ -425,14 +444,17 @@ export async function saveCampaignDraft(
       cap: null,
       validUntil: null,
     })
+    step = 'Regras e público'
     await api.put(`/api/v1/campaigns/${id}/usage-restrictions`, {
       minPurchaseAmount: firstRestriction ? optionalMoney(firstRestriction.minimum) : null,
       maxPurchaseAmount: firstRestriction ? optionalMoney(firstRestriction.maximum) : null,
       maxUsesPerVoucher: 1,
     })
     // Uso do voucher (US-034, GH-070): listas vazias = mesmo alvo da concessão e qualquer horário.
+    step = 'Uso do voucher'
     await api.put(`/api/v1/campaigns/${id}/redemption-targets`, { targets: redemptionTargetsBody(draft.redemption) })
     await api.put(`/api/v1/campaigns/${id}/redemption-windows`, { windows: redemptionWindowsBody(draft.redemption) })
+    step = 'Regras e público'
     await api.put(`/api/v1/campaigns/${id}/conditions`, {
       allowUseInSamePurchase: false,
       conditions: draft.rules.conditions
@@ -445,9 +467,11 @@ export async function saveCampaignDraft(
           productId: null,
         })),
     })
+    step = 'Onde vale'
     await api.put(`/api/v1/campaigns/${id}/scopes`, { scopes: scopeBody(draft.scope, context.stores) })
   } catch (error) {
-    throw toProblemError(error, genericSaveMessage)
+    const problem = toProblemError(error, genericSaveMessage)
+    throw campaignExists ? partialSaveError(problem, step) : problem
   }
 
   return { id, notices: campaignPersistNotices(draft) }
