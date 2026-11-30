@@ -86,9 +86,7 @@ export interface CampaignDraft {
   }
   rules: {
     audience: 'all' | ''
-    conditionMatch: 'all' | 'any'
     conditions: CampaignCondition[]
-    restrictionMatch: 'all' | 'any'
     restrictions: CampaignRestriction[]
   }
   scope: {

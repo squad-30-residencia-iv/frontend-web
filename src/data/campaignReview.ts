@@ -71,8 +71,8 @@ export function getCampaignReviewSections(
   const isSpecific = benefits.application === 'specific'
   const isAutomatic = benefits.generationMode === 'automatic'
   const discountValue = benefits.discountType === 'percentage' ? benefits.percentage : benefits.fixedAmount
-  const conditionSeparator = rules.conditionMatch === 'all' ? ' E ' : ' OU '
-  const restrictionSeparator = rules.restrictionMatch === 'all' ? ' E ' : ' OU '
+  const conditionSeparator = ' E '
+  const restrictionSeparator = ' E '
 
   const benefitFields: CampaignReviewField[] = [
     { label: 'Desconto', value: benefits.discountType === 'percentage' ? 'Percentual' : 'Valor fixo' },
@@ -119,7 +119,7 @@ export function getCampaignReviewSections(
       step: 3,
       fields: [
         { label: 'Público', value: rules.audience === 'all' ? 'Todos os clientes' : 'Não informado' },
-        { label: 'Condições', value: rules.conditionMatch === 'all' ? 'Todas as condições — E' : 'Pelo menos uma condição — OU' },
+        { label: 'Condições', value: 'Todas as condições — E' },
         {
           label: 'Condição para ganhar',
           value: rules.conditions.map(item => {
@@ -128,7 +128,7 @@ export function getCampaignReviewSections(
             return `${type} ${operator} ${formatMoney(item.value)}`
           }).join(conditionSeparator) || 'Nenhuma condição adicionada',
         },
-        { label: 'Restrições', value: rules.restrictionMatch === 'all' ? 'Todas as restrições — E' : 'Pelo menos uma restrição — OU' },
+        { label: 'Restrições', value: 'Todas as restrições — E' },
         {
           label: 'Valor da compra para usar',
           value: rules.restrictions.map(item => {

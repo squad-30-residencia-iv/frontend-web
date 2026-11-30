@@ -4,7 +4,7 @@ import { parseDiscount } from './campaignBenefits'
 
 export function newCampaignRules(): CampaignDraft['rules'] {
   return {
-    audience: 'all', conditionMatch: 'all', restrictionMatch: 'all',
+    audience: 'all',
     conditions: [{ id: 'condition-initial', type: 'purchase-total', operator: 'gte', value: '200,00' }],
     restrictions: [{ id: 'restriction-initial', type: 'purchase-value', minimum: '100,00', maximum: '' }],
   }
@@ -52,8 +52,6 @@ export function isCampaignRules(value: unknown): value is CampaignDraft['rules']
   if (!value || typeof value !== 'object') return false
   const item = value as Record<string, unknown>
   return (item.audience === 'all' || item.audience === '')
-    && (item.conditionMatch === 'all' || item.conditionMatch === 'any')
-    && (item.restrictionMatch === 'all' || item.restrictionMatch === 'any')
     && Array.isArray(item.conditions) && item.conditions.every(isCondition)
     && new Set(item.conditions.map(condition => condition.id)).size === item.conditions.length
     && Array.isArray(item.restrictions) && item.restrictions.every(isRestriction)
