@@ -65,14 +65,13 @@ const referenceDetails: CampaignDetails = {
         { label: 'Público elegível', value: 'Todos os clientes' },
         { label: 'Condição de geração', value: 'Compra maior ou igual a R$ 200,00' },
         { label: 'Restrição de uso', value: 'Compra mínima de R$ 100,00 · sem máximo' },
+        { label: 'Combinação das regras', value: 'Todas as condições e restrições — E' },
       ],
     },
     {
-      title: 'Escopo e canais',
+      title: 'Onde a campanha vale',
       items: [
-        { label: 'Escopo organizacional', value: 'Toda a rede (exemplo)' },
-        { label: 'Canais habilitados', value: 'Físico e virtual (exemplo)' },
-        { label: 'Combinação das regras', value: 'Todas as condições e restrições — E' },
+        { label: 'Toda a rede', value: 'Físico e Virtual (exemplo)' },
       ],
     },
   ],
@@ -134,14 +133,13 @@ function buildInfoSections(campaign: Campaign): CampaignInfoSection[] {
         { label: 'Público elegível', value: 'Todos os clientes' },
         { label: 'Condição de geração', value: 'Compra maior ou igual a R$ 200,00 (exemplo)' },
         { label: 'Restrição de uso', value: 'Compra mínima de R$ 100,00 · sem máximo (exemplo)' },
+        { label: 'Combinação das regras', value: 'Todas as condições e restrições — E' },
       ],
     },
     {
-      title: 'Escopo e canais',
+      title: 'Onde a campanha vale',
       items: [
-        { label: 'Escopo organizacional', value: campaign.scope || 'Não informado' },
-        { label: 'Canais habilitados', value: 'Físico e virtual (exemplo)' },
-        { label: 'Combinação das regras', value: 'Todas as condições e restrições — E' },
+        { label: campaign.scope === 'Rede' ? 'Toda a rede' : (campaign.scope || 'Locais'), value: 'Físico e Virtual (exemplo)' },
       ],
     },
   ]

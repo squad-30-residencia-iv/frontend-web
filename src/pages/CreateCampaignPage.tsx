@@ -48,7 +48,7 @@ import { fetchCustomerGroups, previewCustomerGroups } from '../services/customer
 import { ApiProblemError } from '../services/problemDetails'
 import './CreateCampaignPage.css'
 
-const steps = ['Informações', 'Alvos e benefícios', 'Regras e público', 'Escopo e canais', 'Revisão']
+const steps = ['Informações', 'Alvos e benefícios', 'Regras e público', 'Onde vale', 'Revisão']
 
 type EditPhase = 'ready' | 'loading' | 'locked' | 'missing' | 'forbidden' | 'error'
 
@@ -425,7 +425,7 @@ export function CreateCampaignPage({ campaignId }: CreateCampaignPageProps = {})
     { label: 'Informações básicas', complete: basicInformationComplete, step: 1 },
     { label: 'Alvos, benefícios e quantidade', complete: benefitsComplete && quantityComplete, step: 2 },
     { label: 'Público elegível', complete: visitedRules && draft.rules.audience === 'all', step: 3 },
-    { label: 'Escopo organizacional', complete: visitedScope, step: 4 },
+    { label: 'Onde a campanha vale', complete: visitedScope, step: 4 },
     { label: 'Condições de geração', complete: step === 5 && validateCampaignDraft(draft, draftCatalog, batchCustomerCount, informationOptions).firstInvalid === null, step: 5 },
   ]
   const pageTitle = editing ? 'Editar rascunho' : 'Criar nova campanha'
@@ -444,7 +444,7 @@ export function CreateCampaignPage({ campaignId }: CreateCampaignPageProps = {})
           {editPhase === 'loading' && <Loading message="Carregando rascunho…" />}
           {editPhase === 'locked' && <EmptyState
             title="Esta campanha não pode ser editada"
-            description="Fora de rascunho a configuração não muda: a mecânica congela na aprovação. Para mudar alvos, quantidades, regras ou escopo, duplique a campanha no detalhe."
+            description="Fora de rascunho a configuração não muda: a mecânica congela na aprovação. Para mudar alvos, quantidades, regras ou onde a campanha vale, duplique a campanha no detalhe."
             action={<Button variant="secondary" onPress={() => navigate(returnPath)}>Voltar para a campanha</Button>}
           />}
           {editPhase === 'missing' && <EmptyState

@@ -62,7 +62,7 @@ export function DuplicateCampaignDialog({ campaign, onClose }: DuplicateCampaign
     primaryAction={{ label: 'Duplicar', onPress: confirm, isPending: pending }}
   >
     <p className="campaign-duplicate-description">
-      Depois da aprovação a configuração não muda. A cópia nasce em rascunho, com alvos, quantidades, regras e escopo desta campanha.
+      Depois da aprovação a configuração não muda. A cópia nasce em rascunho, com alvos, quantidades, regras e locais desta campanha.
     </p>
     <Input
       label="Nome da cópia"

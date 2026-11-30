@@ -1,8 +1,8 @@
 .campaign-scope-description {
   color: var(--muted);
   font-size: 12px;
-  max-width: 290px;
-  margin-bottom: 20px;
+  max-width: 490px;
+  margin-bottom: 10px;
 }
 
 .campaign-scope-panel {
@@ -138,5 +138,103 @@
 
   .campaign-scope-channel-options {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* US-033: modos exclusivos e prévia de onde a campanha vale */
+.campaign-scope-description strong {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.campaign-scope-modes {
+  margin: 20px 0 14px;
+}
+
+.campaign-scope-panel.is-selected {
+  border-color: var(--color-brand);
+}
+
+.campaign-scope-panel:not(.is-selected) > :not(.campaign-scope-network) {
+  opacity: 0.7;
+}
+
+.campaign-scope-panel:not(.is-selected):focus-within > :not(.campaign-scope-network) {
+  opacity: 1;
+}
+
+.campaign-scope-network {
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.campaign-scope input[type="radio"] {
+  appearance: auto;
+  accent-color: var(--color-brand);
+  width: 12px;
+  height: 12px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.campaign-scope-preview {
+  max-width: 490px;
+  padding: 14px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+
+.campaign-scope-preview h3 {
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.campaign-scope-preview-empty {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.campaign-scope-tree,
+.campaign-scope-tree ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.campaign-scope-tree ul {
+  margin-left: 8px;
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+}
+
+.campaign-scope-tree li {
+  padding: 3px 0;
+  overflow-wrap: anywhere;
+}
+
+.campaign-scope-tree-node {
+  color: var(--color-ink);
+}
+
+.campaign-scope-tree-channels {
+  font-weight: 600;
+}
+
+.campaign-scope-tree-note {
+  color: var(--muted);
+  font-size: 11px;
+  margin-left: 6px;
+}
+
+@media (max-width: 700px) {
+  .campaign-scope-preview {
+    max-width: none;
   }
 }
