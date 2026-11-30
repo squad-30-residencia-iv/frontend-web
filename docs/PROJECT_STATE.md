@@ -25,6 +25,7 @@ O que o portal faz hoje:
 
 ## 🚧 Tarefas em Andamento
 
+- [x] US-036: removidos os rádios Exigir todas / Basta uma e os campos `conditionMatch` / `restrictionMatch`. A API só avalia E. Spec `in-progress/US-036-remover-combinacao-ou.md` até o save-session.
 - [x] US-034 / issue #59: etapa **Uso do voucher** (5) no assistente, com categorias/produtos de uso e janelas de dia e horário (inclusive a que vira a noite); etapa 3 separa ganhar de usar; `saveCampaignDraft` grava `PUT /redemption-targets` e `/redemption-windows` e o `GET` reabre. Revisão e detalhe em texto humano. Spec `completed/US-034-restricoes-no-resgate.md`; doc `CAMPAIGN_REDEMPTION.md`.
 - [x] US-033 / issue #60: etapa 4, revisão e detalhe explicam **onde a campanha vale** (radios exclusivos, canais explicados, árvore Rede → Região → Loja → Canal, uma linha por local com o canal). Sem mudar o `PUT /scopes`. Spec `completed/US-033-onde-a-campanha-vale.md`.
 - [x] US-032 / issue #57: estrutura de Relatórios sempre montada, catálogo/overview defensivos, quatro filtros reais, cancelamento e CSV aplicados implementados. Imagem do Figma recebida: gráficos com mesma largura, rosca e tabelas compactas. Verify aprovado (419 testes/43 arquivos) e build aprovado. Conferência visual no navegador indisponível: host integrado indisponível e Chrome não autorizado. Veja `REPORTS.md` e spec `completed/US-032-relatorios-issue57.md`.
@@ -52,7 +53,7 @@ O que o portal faz hoje:
 
 - Emissão automática do lote na virada da vigência (backend ainda não emite).
 - Público elegível `Restricted` alinhado ao satélite (portal ainda manda `AllCustomers`).
-- Combinação OU (“basta uma”) no motor.
+- Combinação OU nas condições: cancelada (a API só avalia E). A US-036 removeu o rádio do portal.
 - Tags de campanha e redesenho dos filtros do dashboard.
 
 ---
@@ -99,7 +100,7 @@ O que o portal faz hoje:
 - Carregadores das páginas de acompanhamento: não criar `const resolveX = loadX ?? (() => …)` fora do efeito e colocá-lo nas deps — a identidade muda a cada render e cancela o fetch em loop (loading infinito). Resolver o loader **dentro** do `useEffect`, dependendo só de `loadX`, `networkId`/`user` e `attempt`.
 - A listagem de lojas exige `regionId`. O portal pede as regiões da rede e, para cada uma, as lojas ativas. Não existe `GET /establishments?networkId=`.
 - Campanha nova não usa mais outubro/2026: o início é o minuto atual e o fim começa vazio. Rascunho antigo no `localStorage` ainda pode trazer datas velhas até ser descartado.
-- O que a tela pede e a API não grava: benefício extra no mesmo alvo e condições em "qualquer" impedem o salvamento. Mais de uma faixa, base de clientes, quantidade por concessão e a escolha de lojas e canais seguem com aviso e ficam no navegador.
+- O que a tela pede e a API não grava: benefício extra no mesmo alvo impede o salvamento. Mais de uma faixa, base de clientes, quantidade por concessão e a escolha de lojas e canais seguem com aviso e ficam no navegador. As condições de geração são sempre cumulativas (E).
 - A listagem não muda status: um clique ali não pode gravar só na memória e parecer salvo no banco. Submeter, aprovar e reprovar ficam no detalhe e, para um Guid, chamam a API.
 - Ids locais seguem a matriz da US-016: analista submete, gestor aprova para ativa ou reprova, e os dois pausam e encerram. Não há retomada. No Guid, analista e gestor pausam a ativa e encerram a ativa ou pausada pela API.
 - A Home não usa `PageHeader`. O usuário da sessão vem do `AuthContext`, com fallback para os testes isolados.

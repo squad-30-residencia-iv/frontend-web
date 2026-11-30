@@ -502,32 +502,23 @@ describe('Regras e público', () => {
     expect(screen.getByRole('group', { name: 'Restrição 1:' })).toBeVisible()
   })
 
-  it('explica grupos vazios e atualiza a combinação das restrições', async () => {
+  it('explica grupos vazios e une restrições com E', async () => {
     const user = await openRules({ ...initialCampaignDraft.rules, conditions: [], restrictions: [] })
     expect(screen.getByText('Nenhuma condição cadastrada neste grupo.')).toBeVisible()
     expect(screen.getByText('Nenhuma restrição cadastrada neste grupo.')).toBeVisible()
+    expect(screen.queryByRole('radio', { name: /Basta uma/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: /Exigir todas/ })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Adicionar restrição +' }))
-    expect(screen.getByText(/Com apenas uma regra/)).toBeVisible()
     expect(screen.queryByLabelText('Combinação entre restrições')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Adicionar restrição +' }))
     expect(screen.getByLabelText('Combinação entre restrições')).toHaveTextContent('E')
-    await user.click(screen.getByRole('radio', { name: /Basta uma.*restrições/ }))
-    expect(screen.getByLabelText('Combinação entre restrições')).toHaveTextContent('OU')
-    expect(screen.getByRole('radio', { name: /Exigir todas.*condições/ })).toBeChecked()
   })
 
-  it('preserva as três etapas, as coleções e as combinações ao voltar e avançar', async () => {
+  it('preserva as três etapas e as coleções ao voltar e avançar', async () => {
     const user = await openRules()
     expect(screen.queryByLabelText('Combinação entre condições')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('radio', { name: /Basta uma.*condições/ }))
-    await user.click(screen.getByRole('radio', { name: /Basta uma.*restrições/ }))
     await user.click(screen.getByRole('button', { name: 'Adicionar condição +' }))
-    expect(screen.getByLabelText('Combinação entre condições')).toHaveTextContent('OU')
-    expect(screen.getByText('Basta atender uma das 2 condições deste grupo.')).toBeVisible()
-    await user.click(screen.getByRole('radio', { name: /Exigir todas.*condições/ }))
     expect(screen.getByLabelText('Combinação entre condições')).toHaveTextContent('E')
-    expect(screen.getByRole('radio', { name: /Basta uma.*restrições/ })).toBeChecked()
-    await user.click(screen.getByRole('radio', { name: /Basta uma.*condições/ }))
     await user.type(within(screen.getByRole('group', { name: 'Condição 2:' })).getByRole('textbox', { name: 'Valor' }), '500')
     await user.click(screen.getByRole('button', { name: 'Voltar' }))
     expect(screen.getByRole('textbox', { name: 'Valor do desconto (%)' })).toHaveValue('20')
@@ -536,9 +527,8 @@ describe('Regras e público', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(within(screen.getByRole('group', { name: 'Condição 2:' })).getByRole('textbox', { name: 'Valor' })).toHaveValue('500')
-    expect(screen.getByRole('radio', { name: /Basta uma.*condições/ })).toBeChecked()
-    expect(screen.getByRole('radio', { name: /Basta uma.*restrições/ })).toBeChecked()
-    expect(screen.getByLabelText('Combinação entre condições')).toHaveTextContent('OU')
+    expect(screen.getByLabelText('Combinação entre condições')).toHaveTextContent('E')
+    expect(screen.queryByRole('radio', { name: /Basta uma/ })).not.toBeInTheDocument()
   })
 
   it('salva e restaura regras e avança para a quarta etapa', async () => {

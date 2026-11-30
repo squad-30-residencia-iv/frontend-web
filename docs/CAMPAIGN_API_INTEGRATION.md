@@ -24,7 +24,7 @@ A revisão apresenta o impedimento antes do envio. `saveCampaignDraft` repete a 
 - O DTO de benefício não recebe teto monetário percentual: teto preenchido bloqueia o envio. Um valor antigo de teto não bloqueia o desconto fixo, onde não é aplicável.
 - Não há geração em lote/base de clientes no contrato atual: lote fica disponível no rascunho local, mas bloqueia salvar na API.
 - A API recebe uma faixa de compra, não uma coleção combinável de restrições: várias faixas bloqueiam o envio. Nenhuma restrição adicional é descartada para gravar apenas a primeira.
-- Mantidos os impedimentos existentes: benefícios extras e combinação OU nas condições de geração. A API usa condições cumulativas.
+- Mantido o impedimento de benefícios extras. A API usa condições cumulativas; o assistente não oferece combinação OU.
 - A quantidade por concessão continua explicitamente informada como local; limite por cliente e quantidade total são enviados pelos caminhos existentes.
 - A edição de configurações que a tela não representa continua seguindo os avisos já existentes na US-021 (data fixa/horas, condição de categoria/produto, região e benefícios por alvo). Esta entrega não redesenha essas funcionalidades nem cria DTOs novos no backend.
 

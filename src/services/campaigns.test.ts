@@ -143,17 +143,13 @@ describe('campanhas da rede', () => {
     expect(items[0]?.items[0]?.benefitValue).toBe(10)
   })
 
-  it('não envia benefício extra nem condição em qualquer', () => {
+  it('não envia benefício extra', () => {
     const extra = {
       ...initialCampaignDraft,
       benefits: { ...initialCampaignDraft.benefits, addedBenefits: [{ type: 'percentage' as const, value: '5' }] },
     }
-    const anyMatch = {
-      ...initialCampaignDraft,
-      rules: { ...initialCampaignDraft.rules, conditionMatch: 'any' as const },
-    }
     expect(campaignPersistBlocker(extra)).toMatch(/um benefício por alvo/)
-    expect(campaignPersistBlocker(anyMatch)).toMatch(/valem juntas/)
+    expect(campaignPersistBlocker(initialCampaignDraft)).toBeNull()
   })
 
   it('cria uma vez e reaproveita o id se um PUT falhar', async () => {

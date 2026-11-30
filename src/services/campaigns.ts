@@ -272,9 +272,6 @@ export function campaignPersistBlocker(draft: CampaignDraft, input: CampaignPers
   if (draft.benefits.addedBenefits.length > 0) {
     return 'A API grava um benefício por alvo. Remova os benefícios extras antes de salvar.'
   }
-  if (draft.rules.conditionMatch === 'any') {
-    return 'A API só grava condições que valem juntas. A combinação "qualquer" não é enviada.'
-  }
   return null
 }
 
