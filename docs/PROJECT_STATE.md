@@ -8,7 +8,7 @@
 
 - **Sprint:** Sprint 1
 - **Foco:** Com `VITE_USE_MOCK=false`, o portal autentica e mostra `profile.name`, lista campanhas, grava o rascunho (incluindo grupos do lote) e, no detalhe de um Guid, o analista submete e o gestor aprova ou reprova. A barra de uso é a parcela do limite já confirmada ou reservada. Com `networkId`, vouchers, histórico, relatórios e auditoria leem a API. Na criação, a validade do voucher é só em dias, o desconto é único, a vigência começa no horário atual (fim vazio) e o lote grava `PUT /customer-groups`. O administrador mantém cadastros, aplicações satélite e grupos de CPF. Pausar e encerrar campanhas de Guid usam a API.
-- **Última atualização:** 2026-11-30 (US-040 / issue #61: indicadores da listagem sem variação fictícia; fatia 4 da fila da auditoria).
+- **Última atualização:** 2026-11-30 (US-041: mensagem clara quando a gravação do rascunho para no meio; F-07, fatia 4 da fila da auditoria).
 
 O que o portal faz hoje:
 
@@ -25,6 +25,7 @@ O que o portal faz hoje:
 
 ## 🚧 Tarefas em Andamento
 
+- [x] US-041 (F-07 da auditoria, fatia 4): se um `PUT` do rascunho falha depois de a campanha existir, a mensagem diz que o rascunho já está na lista, em que etapa a gravação parou e que salvar de novo completa. Spec `completed/US-041-rascunho-gravado-pela-metade.md`.
 - [x] US-040 / issue #61 (F-16 da auditoria, fatia 4): os cards de resumo da listagem perderam as variações fictícias (`+4.8%`...). O período de 2024 segue a regra do PR #68 (oculto na sessão real). Spec `completed/US-040-indicadores-sem-variacao-ficticia.md`.
 - [ ] Depois do PR #68: apagar as regras `.campaign-change` do `CampaignManagementPage.css`, que ficaram sem uso (US-040).
 - [x] US-034 / issue #59: etapa **Uso do voucher** (5) no assistente, com categorias/produtos de uso e janelas de dia e horário (inclusive a que vira a noite); etapa 3 separa ganhar de usar; `saveCampaignDraft` grava `PUT /redemption-targets` e `/redemption-windows` e o `GET` reabre. Revisão e detalhe em texto humano. Spec `completed/US-034-restricoes-no-resgate.md`; doc `CAMPAIGN_REDEMPTION.md`.
@@ -61,6 +62,7 @@ O que o portal faz hoje:
 
 ## ✅ Últimas Entregas Concluídas
 
+- US-041 (F-07, 2026-11-30): `saveCampaignDraft` registra a etapa do assistente de cada `PUT` e, quando a campanha já existe, acrescenta à mensagem da API o aviso de rascunho gravado pela metade (`partialSaveNote`). Falha no `POST` inicial continua com a mensagem de antes. Sem endpoint novo.
 - US-040 (issue #61, 2026-11-30): os cards da listagem de campanhas mostram só a contagem real, sem as variações fixas. O filtro de período não muda aqui: segue a regra do #68.
 - US-034 (issue #59, 2026-11-29): etapa **Uso do voucher** entre **Onde vale** e a Revisão (agora etapa 6). Listas vazias = uso igual ao de hoje; a submissão não exige a etapa. Spec `completed/US-034-restricoes-no-resgate.md`.
 - US-033 (issue #60, 2026-11-29): etapa 4 **Onde a campanha vale** com dois radios, explicação de canais e da união de lojas e a prévia em árvore. Revisão e detalhe listam cada local com o seu canal. Spec `completed/US-033-onde-a-campanha-vale.md`.
