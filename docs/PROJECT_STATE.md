@@ -8,7 +8,7 @@
 
 - **Sprint:** Sprint 1
 - **Foco:** Com `VITE_USE_MOCK=false`, o portal autentica e mostra `profile.name`, lista campanhas, grava o rascunho (incluindo grupos do lote) e, no detalhe de um Guid, o analista submete e o gestor aprova ou reprova. A barra de uso é a parcela do limite já confirmada ou reservada. Com `networkId`, vouchers, histórico, relatórios e auditoria leem a API. Na criação, a validade do voucher é só em dias, o desconto é único, a vigência começa no horário atual (fim vazio) e o lote grava `PUT /customer-groups`. O administrador mantém cadastros, aplicações satélite e grupos de CPF. Pausar e encerrar campanhas de Guid usam a API.
-- **Última atualização:** 2026-11-25 (US-032 / issue #57 na `main`; US-030, US-031 e vigência na `staging`).
+- **Última atualização:** 2026-11-30 (US-040 / issue #61: período real e indicadores sem variação fictícia na listagem; fatia 4 da fila da auditoria).
 
 O que o portal faz hoje:
 
@@ -25,6 +25,7 @@ O que o portal faz hoje:
 
 ## 🚧 Tarefas em Andamento
 
+- [x] US-040 / issue #61 (F-16 da auditoria, fatia 4): filtro de período da listagem conta a partir de hoje (antes, datas fixas de 2024) e os cards de resumo perderam as variações fictícias (`+4.8%`...). Spec `completed/US-040-periodo-real-na-listagem.md`.
 - [x] US-034 / issue #59: etapa **Uso do voucher** (5) no assistente, com categorias/produtos de uso e janelas de dia e horário (inclusive a que vira a noite); etapa 3 separa ganhar de usar; `saveCampaignDraft` grava `PUT /redemption-targets` e `/redemption-windows` e o `GET` reabre. Revisão e detalhe em texto humano. Spec `completed/US-034-restricoes-no-resgate.md`; doc `CAMPAIGN_REDEMPTION.md`.
 - [x] US-033 / issue #60: etapa 4, revisão e detalhe explicam **onde a campanha vale** (radios exclusivos, canais explicados, árvore Rede → Região → Loja → Canal, uma linha por local com o canal). Sem mudar o `PUT /scopes`. Spec `completed/US-033-onde-a-campanha-vale.md`.
 - [x] US-032 / issue #57: estrutura de Relatórios sempre montada, catálogo/overview defensivos, quatro filtros reais, cancelamento e CSV aplicados implementados. Imagem do Figma recebida: gráficos com mesma largura, rosca e tabelas compactas. Verify aprovado (419 testes/43 arquivos) e build aprovado. Conferência visual no navegador indisponível: host integrado indisponível e Chrome não autorizado. Veja `REPORTS.md` e spec `completed/US-032-relatorios-issue57.md`.
@@ -59,6 +60,7 @@ O que o portal faz hoje:
 
 ## ✅ Últimas Entregas Concluídas
 
+- US-040 (issue #61, 2026-11-30): na listagem de campanhas, "Últimos 30/90 dias" usa a data de hoje (vigência que cruza de hoje − (N − 1) até hoje) e o aviso diz "Vigência entre DD/MM/AAAA e hoje."; os cards mostram só a contagem real.
 - US-034 (issue #59, 2026-11-29): etapa **Uso do voucher** entre **Onde vale** e a Revisão (agora etapa 6). Listas vazias = uso igual ao de hoje; a submissão não exige a etapa. Spec `completed/US-034-restricoes-no-resgate.md`.
 - US-033 (issue #60, 2026-11-29): etapa 4 **Onde a campanha vale** com dois radios, explicação de canais e da união de lojas e a prévia em árvore. Revisão e detalhe listam cada local com o seu canal. Spec `completed/US-033-onde-a-campanha-vale.md`.
 - Vigência na criação (2026-11-23): campanha nova abre com início no minuto atual e fim vazio; **Continuar** recusa início anterior ao agora. Rascunho reaberto da API não perde a vigência já salva. Commit `4c01f47`.

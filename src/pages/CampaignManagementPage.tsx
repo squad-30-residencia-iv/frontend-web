@@ -24,15 +24,30 @@ import './CampaignManagementPage.css'
 
 const numberFormat = new Intl.NumberFormat('pt-BR')
 const dateFormat = (date: string) => date.split('-').reverse().join('/')
+// Só a contagem real da lista: nenhuma fonte calcula variação por período (US-040, F-16).
 const metrics = [
-  { label: 'Campanhas Ativas', change: '+4.8%', icon: Play, tone: 'active' },
-  { label: 'Agendadas', change: '+1.2%', icon: CalendarDays, tone: 'scheduled' },
-  { label: 'Pausadas', change: '-2.4%', icon: Pause, tone: 'paused' },
-  { label: 'Encerradas', change: '+12.5%', icon: CheckSquare, tone: 'ended' },
+  { label: 'Campanhas Ativas', icon: Play, tone: 'active' },
+  { label: 'Agendadas', icon: CalendarDays, tone: 'scheduled' },
+  { label: 'Pausadas', icon: Pause, tone: 'paused' },
+  { label: 'Encerradas', icon: CheckSquare, tone: 'ended' },
 ]
 const statusOptions = [{ value: 'all', label: 'Todos os status' }, ...Object.entries(statusLabels).map(([value, label]) => ({ value, label }))]
 const periodOptions = [{ value: 'all', label: 'Todos os períodos' }, { value: '30', label: 'Últimos 30 dias' }, { value: '90', label: 'Últimos 90 dias' }]
 const pageSize = 7
+
+/** Data local em AAAA-MM-DD, o formato de Campaign.start e Campaign.end. */
+function localIsoDate(date: Date) {
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
+/** Últimos N dias contando hoje (US-040, F-16): de hoje − (N − 1) até hoje, inclusive. */
+function periodRange(days: number) {
+  const start = new Date()
+  start.setDate(start.getDate() - (days - 1))
+  return { start: localIsoDate(start), end: localIsoDate(new Date()) }
+}
 const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 export interface CampaignManagementPageProps { campaigns?: readonly Campaign[]; isLoading?: boolean }
 
@@ -76,12 +91,12 @@ export function CampaignManagementPage({ campaigns: providedCampaigns, isLoading
   }, [providedCampaigns, networkId, attempt])
 
   const campaigns = rows
+  const range = period === 'all' ? null : periodRange(Number(period))
   const filtered = campaigns.filter(campaign => {
     const matchesSearch = normalize(campaign.name).includes(normalize(search))
     const matchesStatus = status === 'all' || campaign.status === status
-    const periodStart = period === '30' ? '2024-11-01' : '2024-09-02'
-    const matchesPeriod = period === 'all'
-      || (campaign.start <= '2024-11-30' && campaign.end >= periodStart)
+    // A vigência cruza o período: começou até hoje e termina no início do período ou depois.
+    const matchesPeriod = range === null || (campaign.start <= range.end && campaign.end >= range.start)
     return matchesSearch && matchesStatus && matchesPeriod
   })
   const pageCount = Math.ceil(filtered.length / pageSize)
@@ -132,7 +147,7 @@ export function CampaignManagementPage({ campaigns: providedCampaigns, isLoading
       >Nova campanha</Button>}
     />
     <section className="campaign-metrics" aria-label="Resumo de campanhas">
-      {metrics.map(({ label, change, icon: Icon, tone }) => <article className="campaign-metric" key={label}>
+      {metrics.map(({ label, icon: Icon, tone }) => <article className="campaign-metric" key={label}>
         <div>
           <h2>
             {label}
@@ -145,9 +160,6 @@ export function CampaignManagementPage({ campaigns: providedCampaigns, isLoading
           <strong>
               {campaigns.filter(campaign => campaign.status === tone).length}
           </strong>
-          <span className={`campaign-change ${tone === 'paused' ? 'campaign-change-negative' : ''}`}>
-            {change}
-          </span>
         </div>
       </article>)}
     </section>
@@ -174,7 +186,7 @@ export function CampaignManagementPage({ campaigns: providedCampaigns, isLoading
         value={period}
         onChange={handlePeriodChange}
       />
-      {period !== 'all' && <p className="campaign-period-note">Período de vigência com referência em 30/11/2024 (dados demonstrativos).</p>}
+      {range && <p className="campaign-period-note">Vigência entre {dateFormat(range.start)} e hoje.</p>}
     </section>
     <section
       className="campaign-list"
