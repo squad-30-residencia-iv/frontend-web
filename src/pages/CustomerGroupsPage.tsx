@@ -16,6 +16,7 @@ import {
   activateCustomerGroup,
   createCustomerGroup,
   fetchCustomerGroups,
+  fetchCustomerGroupMembers,
   inactivateCustomerGroup,
   parseCpfList,
   replaceCustomerGroupMembers,
@@ -49,6 +50,8 @@ function CustomerGroupsWorkspace() {
   const [creating, setCreating] = useState(false)
   const [name, setName] = useState('')
   const [membersOf, setMembersOf] = useState<CustomerGroup | null>(null)
+  const [storedMembers, setStoredMembers] = useState<string[]>([])
+  const [membersPhase, setMembersPhase] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
   const [documents, setDocuments] = useState('')
   const [formError, setFormError] = useState('')
   const [pending, setPending] = useState(false)
@@ -75,6 +78,17 @@ function CustomerGroupsWorkspace() {
       .catch(() => { if (!cancelled) setPhase('error') })
     return () => { cancelled = true }
   }, [networkId, attempt])
+
+  useEffect(() => {
+    if (!membersOf) return
+    let cancelled = false
+    setMembersPhase('loading')
+    setStoredMembers([])
+    fetchCustomerGroupMembers(membersOf.id)
+      .then(list => { if (!cancelled) { setStoredMembers(list); setMembersPhase('ready') } })
+      .catch(() => { if (!cancelled) setMembersPhase('error') })
+    return () => { cancelled = true }
+  }, [membersOf])
 
   async function createGroup(event: FormEvent) {
     event.preventDefault()
@@ -194,7 +208,15 @@ function CustomerGroupsWorkspace() {
     >
       <form id="customer-group-members" className="customer-groups-form" onSubmit={event => void saveMembers(event)}>
         {formError && <FeedbackAlert type="error" title="Não foi possível salvar." description={formError} />}
-        <label htmlFor={listId}>Lista</label>
+        {membersPhase === 'loading' && <p>Carregando CPFs gravados…</p>}
+        {membersPhase === 'error' && <p>Não foi possível carregar os CPFs gravados. A lista nova ainda pode ser salva.</p>}
+        {membersPhase === 'ready' && storedMembers.length === 0 && <p>Nenhum CPF gravado.</p>}
+        {membersPhase === 'ready' && storedMembers.length > 0 && (
+          <ul className="customer-groups-members" aria-label="CPFs gravados">
+            {storedMembers.map((document, index) => <li key={`${document}-${index}`}>{document}</li>)}
+          </ul>
+        )}
+        <label htmlFor={listId}>Nova lista</label>
         <textarea id={listId} value={documents} onChange={event => setDocuments(event.target.value)} rows={8} placeholder={'Um CPF por linha'} />
         <p>A lista substitui a anterior. Até 10.000 CPFs. Nada fica gravado neste navegador.</p>
       </form>

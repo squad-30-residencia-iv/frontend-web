@@ -58,7 +58,19 @@ function bodyOf(group: MockGroup) {
   return { id: group.id, networkId: group.networkId, name: group.name, isActive: group.isActive, memberCount: group.documents.length, createdAt: '2026-09-01T12:00:00Z' }
 }
 
+function maskDocument(digits: string) {
+  if (digits.length < 9) return '***.***.***-**'
+  return `***.${digits.slice(3, 6)}.${digits.slice(6, 9)}-**`
+}
+
 export const customerGroupHandlers = [
+  http.get('*/api/v1/customer-groups/:id/members', ({ request, params }) => {
+    const denied = forbidWrite(request)
+    if (denied) return denied
+    const group = customerGroupState.groups.find(item => item.id === params.id)
+    if (!group) return problem(404, 'Grupo informado não encontrado.', 'NOT_FOUND')
+    return HttpResponse.json({ page: 1, pageSize: group.documents.length, total: group.documents.length, documents: group.documents.map(maskDocument) })
+  }),
   http.get('*/api/v1/customer-groups', ({ request }) => {
     const networkId = new URL(request.url).searchParams.get('networkId')
     const activeOnly = new URL(request.url).searchParams.get('activeOnly')
