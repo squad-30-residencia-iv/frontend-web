@@ -60,6 +60,7 @@ export function HomePage({ loadOverview = loadHomeFromSession }: HomePageProps) 
   return <PortalLayout activeSection="home">
     <div className="home-page" aria-busy={state.status === 'loading'}>
       <HomeGreeting user={activeUser} />
+      {state.status !== 'success' && <CategoryFilter categories={[]} selectedId={allCategoriesId} onChange={() => {}} isBusy={state.status === 'loading'} />}
       {state.status === 'loading' && <Loading message="Carregando campanhas…" />}
       {state.status === 'error' && <EmptyState
         icon={TriangleAlert}
@@ -91,15 +92,11 @@ function HomeContent({ overview }: { overview: HomeOverview }) {
     {overview.featured && <FeaturedBanner campaign={overview.featured} onOpen={handleOpenFeatured} />}
     <section className="home-campaigns" aria-labelledby="home-campaigns-title">
       <h2 className="home-campaigns-title" id="home-campaigns-title">Campanhas</h2>
+      <CategoryFilter categories={overview.categories} selectedId={categoryId} onChange={setCategoryId} />
       {overview.campaigns.length === 0 ? <EmptyState
         title="Nenhuma campanha nesta rede"
         description="As campanhas cadastradas para a sua rede aparecem aqui."
       /> : <>
-        {overview.categories.length > 0 && <CategoryFilter
-          categories={overview.categories}
-          selectedId={categoryId}
-          onChange={setCategoryId}
-        />}
         {visibleCampaigns.length === 0 ? <EmptyState
           title="Nenhuma campanha nesta categoria"
           description="Escolha outra categoria para ver mais campanhas."

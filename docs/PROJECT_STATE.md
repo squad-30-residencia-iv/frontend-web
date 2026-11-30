@@ -1,6 +1,6 @@
 # 🧠 Estado Atual do Frontend (Project State)
 
-> Atualizado em 2026-11-23 (sessão grupos, stepper e vigência). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
+> Atualizado em 2026-11-29 (issue #58: filtros do dashboard/gerenciamento). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
 
 ---
 
@@ -8,7 +8,7 @@
 
 - **Sprint:** Sprint 1
 - **Foco:** Com `VITE_USE_MOCK=false`, o portal autentica e mostra `profile.name`, lista campanhas, grava o rascunho (incluindo grupos do lote) e, no detalhe de um Guid, o analista submete e o gestor aprova ou reprova. A barra de uso é a parcela do limite já confirmada ou reservada. Com `networkId`, vouchers, histórico, relatórios e auditoria leem a API. Na criação, a validade do voucher é só em dias, o desconto é único, a vigência começa no horário atual (fim vazio) e o lote grava `PUT /customer-groups`. O administrador mantém cadastros, aplicações satélite e grupos de CPF. Pausar e encerrar campanhas de Guid usam a API.
-- **Última atualização:** 2026-11-23 (US-030, US-031 e vigência do assistente na `staging`).
+- **Última atualização:** 2026-11-29 (US-033 / issue #58, filtros do dashboard e gerenciamento).
 
 O que o portal faz hoje:
 
@@ -24,6 +24,8 @@ O que o portal faz hoje:
 ---
 
 ## 🚧 Tarefas em Andamento
+
+- [x] US-033 / issue #58: FilterBar compartilhado por Home, Campanhas e Relatórios; draft/applied, aplicar/limpar e chips. Rede, status, page e pageSize preservados; total por X-Total-Count, busca global e fallback local. Verify: 419 testes/43 arquivos; build aprovado. Spec `completed/US-033-filtros-dashboard-issue58.md`. Revisão manual no navegador pendente (host indisponível).
 
 - [x] US-030: `/grupos` do administrador e lote do assistente com `PUT /customer-groups`. Spec `completed/US-030-grupos-de-clientes.md`. Commit `d90c9b8`.
 - [x] US-031: stepper, revisão e resumo abrem a etapa já passada. Spec `completed/US-031-navegacao-etapas-verdes.md`. Commit `9326016`.
@@ -52,11 +54,13 @@ O que o portal faz hoje:
 - Etapa de restrições no resgate (`redemption-targets` / `redemption-windows`).
 - Combinação OU (“basta uma”) no motor.
 - Clareza extra do escopo organizacional (copy/mapa).
-- Tags de campanha e redesenho dos filtros do dashboard.
+- Tags de campanha (filtros do dashboard tratados pela US-033).
 
 ---
 
 ## ✅ Últimas Entregas Concluídas
+
+- US-033 / issue #58 (2026-11-29): filtros com visual compartilhado, edição/aplicação, chips, limpeza e reset de página. Home mantém categoria local; gerenciamento mantém indicadores e busca global, pagina por API; Relatórios compartilha a apresentação com suas regras próprias. 419 testes aprovados e build concluído. Nenhuma alteração no backend, commit ou push.
 
 - Vigência na criação (2026-11-23): campanha nova abre com início no minuto atual e fim vazio; **Continuar** recusa início anterior ao agora. Rascunho reaberto da API não perde a vigência já salva. Commit `4c01f47`.
 - US-031 (navegação do assistente): etapas verdes do stepper, **Editar** da revisão e itens completos do resumo abrem a etapa. Resumo: **Alvos, benefícios e quantidade**. Spec `completed/US-031-navegacao-etapas-verdes.md`. Commit `9326016`.

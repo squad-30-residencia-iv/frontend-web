@@ -28,7 +28,7 @@ const loadWithEmptyCategory = () => Promise.resolve<HomeOverview>({
 async function renderHome(loadOverview: () => Promise<HomeOverview> = loadMock) {
   const user = userEvent.setup()
   render(<HomePage loadOverview={loadOverview} />)
-  await screen.findByRole('group', { name: 'Filtrar campanhas por categoria' })
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Aplicar filtros' })).toBeEnabled())
   return user
 }
 const cardHeading = (name: string) => screen.getByRole('heading', { level: 3, name })
@@ -42,7 +42,7 @@ describe('Home', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Olá, Lucas!' })).toBeVisible()
     expect(screen.getByText('DESTAQUE DA SEMANA')).toBeVisible()
     expect(screen.getByRole('heading', { level: 2, name: 'Black Friday 2024' })).toBeVisible()
-    expect(within(screen.getByRole('group', { name: 'Filtrar campanhas por categoria' })).getAllByRole('button')).toHaveLength(6)
+    expect(within(screen.getByRole('region', { name: 'Filtrar campanhas por categoria' })).getAllByRole('button')).toHaveLength(3)
     expect(screen.getAllByRole('article')).toHaveLength(7)
     expect(cardHeading('Natal Premiado')).toBeVisible()
   })
@@ -78,20 +78,24 @@ describe('Home', () => {
 
   it('filtra por categoria e volta a mostrar todas', async () => {
     const user = await renderHome()
-    await user.click(screen.getByRole('button', { name: 'Moda' }))
-    expect(screen.getByRole('button', { name: 'Moda' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: 'Todas' })).toHaveAttribute('aria-pressed', 'false')
+    await user.click(screen.getByRole('button', { name: /Categoria:/ }))
+    await user.click(await screen.findByRole('option', { name: 'Moda' }))
+    expect(queryCardHeading('Natal Premiado')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Aplicar filtros' }))
+    expect(screen.getByRole('button', { name: 'Remover filtro Categoria: Moda' })).toBeVisible()
     expect(screen.getAllByRole('article')).toHaveLength(2)
     expect(cardHeading('Volta às Aulas Kids')).toBeVisible()
     expect(cardHeading('Liquidação de Verão')).toBeVisible()
     expect(queryCardHeading('Natal Premiado')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Todas' }))
+    await user.click(screen.getByRole('button', { name: 'Limpar filtros' }))
     expect(screen.getAllByRole('article')).toHaveLength(7)
   })
 
   it('mostra o estado vazio de uma categoria sem campanhas e permite ver todas', async () => {
     const user = await renderHome(loadWithEmptyCategory)
-    await user.click(screen.getByRole('button', { name: 'Brinquedos' }))
+    await user.click(screen.getByRole('button', { name: /Categoria:/ }))
+    await user.click(await screen.findByRole('option', { name: 'Brinquedos' }))
+    await user.click(screen.getByRole('button', { name: 'Aplicar filtros' }))
     expect(screen.getByRole('heading', { name: 'Nenhuma campanha nesta categoria' })).toBeVisible()
     expect(screen.queryAllByRole('article')).toHaveLength(0)
     await user.click(screen.getByRole('button', { name: 'Ver todas as campanhas' }))

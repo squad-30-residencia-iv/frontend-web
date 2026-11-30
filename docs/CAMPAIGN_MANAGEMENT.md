@@ -1,5 +1,23 @@
 # Gerenciamento de Campanhas — entrega
 
+## Estado atual — issue #58 (2026-11-29)
+
+- Filtros usam o compartilhado `FilterBar` (mesmo visual de Home e Relatórios) e `CampaignFiltersForm`, com campos compactos, aplicar/limpar, chips removíveis, estado sem filtros e quebra responsiva em 700/420 px.
+- Digitar/selecionar altera somente o draft. Aplicar confirma o recorte, remove espaços na busca e volta à página 1. Remover chip altera somente aquele campo aplicado; outras edições pendentes não são aplicadas. Limpar restaura tudo, preservando a rede obrigatória da sessão.
+- Sem busca textual, `GET /api/v1/campaigns` envia `networkId`, `page`, `pageSize=7` e status da API quando selecionado (ex.: `PendingApproval`). O corpo continua array; `X-Total-Count` define total e páginas. Não enviar `all`, busca nem período à API.
+- Uma leitura completa da rede alimenta os indicadores e mantém a busca global por nome, ignorando caixa e acentos. A consulta paginada é separada: não são chamadas duplicadas. Editar campos não faz requisição. Buscar localmente não perde campanhas de outras páginas. Limpar/remover busca retorna à consulta paginada.
+- Compatibilidade: o backend local consultado ainda não tem paginação. Se o cabeçalho de total faltar (inclusive por CORS), a UI usa a coleção completa para filtrar/paginar localmente. O backend atual no GitHub já aceita paginação opcional. Nenhum arquivo do backend foi alterado.
+- O período antigo usa referência fixa em 30/11/2024 e permanece somente quando campanhas demonstrativas são injetadas por prop. Na sessão real esse filtro fica oculto: não há parâmetro correspondente no GET.
+- Loading desabilita campos, aplicar/limpar, remoção de chips e paginação. Erro mantém estrutura e oferece tentar novamente. Requisições têm timeout de 15 segundos e AbortSignal, sem atualizações após desmontar.
+- Spec: `docs/specs/completed/US-033-filtros-dashboard-issue58.md`. Validação automatizada e build registrados na spec ao encerrar. Comparação manual no navegador pendente: host de browser indisponível.
+- Referências de contrato: controller e serviço em `squad-30-residencia-iv/backend-api`, branch main, lidos pelo conector GitHub em 2026-11-29; `PagingHeaders.TotalCount = X-Total-Count` (GH-071).
+
+Validação da US-033: `npm run verify` aprovado (419 testes, 43 arquivos) e `npm run build` aprovado. Revisão visual manual pendente.
+
+---
+
+Entrega anterior (registro histórico):
+
 ## Padrão encontrado
 React 19, TypeScript estrito, Vite, Tailwind 4, HeroUI 3, Lucide; exports nomeados e imports diretos. Sem roteador. Provider oficial de Toast já registrado em main.tsx. Vitest/Testing Library. CSS de novas telas adjacente, sem alterar o login ou os tokens globais.
 

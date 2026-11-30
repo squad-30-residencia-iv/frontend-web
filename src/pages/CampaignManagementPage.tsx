@@ -8,16 +8,14 @@ import {
   Pause,
   Play,
   Plus,
-  Search,
 } from 'lucide-react'
 import { PortalLayout } from '../components/layout/PortalLayout'
 import { Button } from '../components/ui/Button'
-import { Input } from '../components/ui/Input'
-import { Select } from '../components/ui/Select'
+import { CampaignFiltersForm, defaultCampaignFilters, type CampaignFilters } from '../components/campaigns/CampaignFiltersForm'
 import { Loading } from '../components/ui/Loading'
 import { EmptyState } from '../components/ui/EmptyState'
 import { useAuth } from '../contexts/AuthContext'
-import { fetchNetworkCampaigns, toListCampaign } from '../services/campaigns'
+import { fetchCampaignPage, fetchNetworkCampaigns, toListCampaign } from '../services/campaigns'
 import { statusLabels, type Campaign } from '../types/campaign'
 import { navigate } from '../navigation/navigate'
 import './CampaignManagementPage.css'
@@ -30,8 +28,6 @@ const metrics = [
   { label: 'Pausadas', change: '-2.4%', icon: Pause, tone: 'paused' },
   { label: 'Encerradas', change: '+12.5%', icon: CheckSquare, tone: 'ended' },
 ]
-const statusOptions = [{ value: 'all', label: 'Todos os status' }, ...Object.entries(statusLabels).map(([value, label]) => ({ value, label }))]
-const periodOptions = [{ value: 'all', label: 'Todos os períodos' }, { value: '30', label: 'Últimos 30 dias' }, { value: '90', label: 'Últimos 90 dias' }]
 const pageSize = 7
 const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 export interface CampaignManagementPageProps { campaigns?: readonly Campaign[]; isLoading?: boolean }
@@ -42,39 +38,49 @@ export function CampaignManagementPage({ campaigns: providedCampaigns, isLoading
   const [rows, setRows] = useState<readonly Campaign[]>(providedCampaigns ?? [])
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>(providedCampaigns === undefined ? 'loading' : 'ready')
   const [attempt, setAttempt] = useState(0)
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState('all')
-  const [period, setPeriod] = useState('all')
+  const [draft, setDraft] = useState<CampaignFilters>(defaultCampaignFilters)
+  const [applied, setApplied] = useState<CampaignFilters>(defaultCampaignFilters)
+  const [catalogPhase, setCatalogPhase] = useState<'loading' | 'ready' | 'error'>(providedCampaigns === undefined && networkId ? 'loading' : 'ready')
+  const [remotePage, setRemotePage] = useState<{ items: readonly Campaign[]; total: number } | null>(null)
   const [page, setPage] = useState(1)
 
+  // A leitura completa mantém os indicadores da rede e a busca por nome em todas as páginas.
   useEffect(() => {
-    if (providedCampaigns !== undefined) {
-      setRows(providedCampaigns)
-      setPhase('ready')
+    const controller = new AbortController()
+    if (providedCampaigns !== undefined || !networkId) {
+      setRows(providedCampaigns ?? [])
+      setCatalogPhase('ready')
       return
     }
-
-    if (!networkId) {
-      setRows([])
-      setPhase('ready')
-      return
-    }
-
-    let cancelled = false
-    setPhase('loading')
-    fetchNetworkCampaigns(networkId)
-      .then(items => {
-        if (!cancelled) {
-          setRows(items.map(toListCampaign))
-          setPhase('ready')
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setPhase('error')
-      })
-    return () => { cancelled = true }
+    setCatalogPhase('loading')
+    fetchNetworkCampaigns(networkId, controller.signal).then(items => {
+      if (!controller.signal.aborted) { setRows(items.map(toListCampaign)); setCatalogPhase('ready') }
+    }).catch(() => { if (!controller.signal.aborted) setCatalogPhase('error') })
+    return () => controller.abort()
   }, [providedCampaigns, networkId, attempt])
 
+  useEffect(() => {
+    const controller = new AbortController()
+    setRemotePage(null)
+    if (providedCampaigns !== undefined || !networkId || applied.search) { setPhase('ready'); return }
+    if (catalogPhase !== 'ready') return
+    setPhase('loading')
+    fetchCampaignPage(networkId, { status: applied.status, page, pageSize }, controller.signal).then(result => {
+      if (controller.signal.aborted) return
+      // API antiga ou CORS sem X-Total-Count: usa a coleção completa já carregada.
+      if (result.total !== null) {
+        const lastPage = Math.max(1, Math.ceil(result.total / pageSize))
+        if (page > lastPage) { setPage(lastPage); return }
+        setRemotePage({ items: result.items.map(toListCampaign), total: result.total })
+      }
+      setPhase('ready')
+    }).catch(() => { if (!controller.signal.aborted) setPhase('error') })
+    return () => controller.abort()
+  }, [providedCampaigns, networkId, catalogPhase, applied, page])
+
+  const { search, status, period } = applied
+  const busy = isLoading || catalogPhase === 'loading' || (catalogPhase === 'ready' && phase === 'loading')
+  const failed = !busy && (phase === 'error' || catalogPhase === 'error')
   const campaigns = rows
   const filtered = campaigns.filter(campaign => {
     const matchesSearch = normalize(campaign.name).includes(normalize(search))
@@ -84,33 +90,27 @@ export function CampaignManagementPage({ campaigns: providedCampaigns, isLoading
       || (campaign.start <= '2024-11-30' && campaign.end >= periodStart)
     return matchesSearch && matchesStatus && matchesPeriod
   })
-  const pageCount = Math.ceil(filtered.length / pageSize)
+  const total = remotePage?.total ?? filtered.length
+  const pageCount = Math.ceil(total / pageSize)
   const currentPage = Math.min(page, Math.max(1, pageCount))
-  const visible = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+  const visible = remotePage?.items ?? filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize)
   const pageNumbers = [...new Set([1, 2, 3, currentPage - 1, currentPage, currentPage + 1, pageCount])].filter(value => value > 0 && value <= pageCount).sort((a, b) => a - b)
 
-  function handleSearchChange(value: string) {
-    setSearch(value)
+  function commitFilters(filters: CampaignFilters) {
     setPage(1)
-  }
-
-  function handleStatusChange(value: string | number | null) {
-    setStatus(String(value))
-    setPage(1)
-  }
-
-  function handlePeriodChange(value: string | number | null) {
-    setPeriod(String(value))
-    setPage(1)
+    setRemotePage(null)
+    setApplied({ ...filters, search: filters.search.trim(), period: providedCampaigns === undefined ? 'all' : filters.period })
   }
 
   function handleClearFilters() {
-    setSearch('')
-    setStatus('all')
-    setPeriod('all')
-    setPage(1)
+    setDraft(defaultCampaignFilters)
+    commitFilters(defaultCampaignFilters)
   }
 
+  function handleRemoveFilter(field: keyof CampaignFilters) {
+    setDraft(current => ({ ...current, [field]: defaultCampaignFilters[field] }))
+    commitFilters({ ...applied, [field]: defaultCampaignFilters[field] })
+  }
 
   function handleCreateCampaign() {
     navigate('/campanhas/nova')
@@ -151,47 +151,26 @@ export function CampaignManagementPage({ campaigns: providedCampaigns, isLoading
         </div>
       </article>)}
     </section>
-    <section className="campaign-filters" aria-label="Filtros de campanhas">
-      <Input
-        className="campaign-search"
-        label="Buscar campanha"
-        icon={Search}
-        placeholder="Buscar campanha..."
-        value={search}
-        onChange={handleSearchChange}
-      />
-      <Select
-        className="campaign-filter"
-        label="Status:"
-        options={statusOptions}
-        value={status}
-        onChange={handleStatusChange}
-      />
-      <Select
-        className="campaign-filter"
-        label="Período:"
-        options={periodOptions}
-        value={period}
-        onChange={handlePeriodChange}
-      />
-      {period !== 'all' && <p className="campaign-period-note">Período de vigência com referência em 30/11/2024 (dados demonstrativos).</p>}
-    </section>
+    <CampaignFiltersForm
+      draft={draft} applied={applied} isBusy={busy} showDemoPeriod={providedCampaigns !== undefined}
+      onDraftChange={setDraft} onApply={() => commitFilters(draft)} onClear={handleClearFilters} onRemove={handleRemoveFilter}
+    />
+    {period !== 'all' && <p className="campaign-period-note">Período de vigência com referência em 30/11/2024 (dados demonstrativos).</p>}
     <section
       className="campaign-list"
       aria-label="Campanhas cadastradas"
-      aria-busy={isLoading || phase === 'loading'}
+      aria-busy={busy}
     >
-      {phase === 'error' ? <EmptyState
+      {failed ? <EmptyState
         title="Não foi possível carregar as campanhas"
         description="Verifique sua conexão e tente novamente."
         action={<Button variant="secondary" onPress={() => setAttempt(current => current + 1)}>Tentar novamente</Button>}
-      /> : isLoading || phase === 'loading' ? <Loading message="Carregando campanhas…" /> : campaigns.length === 0 ? <EmptyState
+      /> : busy ? <Loading message="Carregando campanhas…" /> : total === 0 && !search && status === 'all' && period === 'all' ? <EmptyState
         title="Nenhuma campanha nesta rede"
         description="As campanhas cadastradas para a sua rede aparecem aqui."
       /> : visible.length === 0 ? <EmptyState
         title="Nenhuma campanha encontrada"
         description="Tente outro nome, status ou período."
-        action={<Button variant="secondary" onPress={handleClearFilters}>Limpar filtros</Button>}
       /> : <>
         <div className="campaign-table-scroll">
           <table className="campaign-table">
@@ -249,7 +228,7 @@ export function CampaignManagementPage({ campaigns: providedCampaigns, isLoading
               {visible.length}
             </strong> de {' '}
             <strong>
-              {filtered.length}
+              {total}
             </strong> campanhas cadastradas
           </p>
           <nav aria-label="Paginação de campanhas">
@@ -257,7 +236,7 @@ export function CampaignManagementPage({ campaigns: providedCampaigns, isLoading
               isIconOnly
               variant="secondary"
               aria-label="Página anterior"
-              isDisabled={currentPage === 1}
+              isDisabled={busy || currentPage === 1}
               onPress={() => setPage(currentPage - 1)}
               startIcon={ChevronLeft}
             />
@@ -266,6 +245,7 @@ export function CampaignManagementPage({ campaigns: providedCampaigns, isLoading
               <Button
                 aria-label={`Página ${value}`}
                 aria-current={value === currentPage ? 'page' : undefined}
+                isDisabled={busy}
                 variant={value === currentPage ? 'primary' : 'secondary'}
                 onPress={() => setPage(value)}
               >
@@ -276,7 +256,7 @@ export function CampaignManagementPage({ campaigns: providedCampaigns, isLoading
               isIconOnly
               variant="secondary"
               aria-label="Próxima página"
-              isDisabled={currentPage === pageCount}
+              isDisabled={busy || currentPage >= pageCount}
               onPress={() => setPage(currentPage + 1)}
               startIcon={ChevronRight}
             />

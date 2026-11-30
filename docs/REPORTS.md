@@ -1,5 +1,19 @@
 # Relatórios e Indicadores
 
+## Filtros compartilhados — issue #58 (2026-11-29)
+
+ReportFiltersForm agora compõe FilterBar, compartilhando superfície, alinhamento dos campos, botões aplicar/limpar e chips com Home e gerenciamento. Regras, catálogo, cascata, draft/applied, URL, consulta e exportação de Relatórios permanecem próprios desta tela e não foram alterados nesta task. Opções all são deduplicadas; campos e remoção de chips também ficam desabilitados durante carregamento.
+
+A folha ReportFiltersForm.css foi absorvida pelo CSS de FilterBar. O componente compartilhado recebe campos via children e callbacks; não conhece endpoints nem filtros de domínio. Spec: `docs/specs/completed/US-033-filtros-dashboard-issue58.md`.
+
+O restante abaixo é documentação histórica anterior à integração US-025.
+
+Validação da US-033: `npm run verify` aprovado (419 testes, 43 arquivos) e `npm run build` aprovado. Revisão visual manual pendente.
+
+---
+
+Entrega anterior (registro histórico):
+
 Rota `/relatorios` substitui o placeholder "Em construção". Usa `PortalLayout` (seção `reports`) e `PageHeader` com subtítulo e botão **Exportar CSV**. Só front-end com mock; spec em `docs/specs/in-progress/US-013-relatorios-indicadores.md`.
 
 ## Comportamento
