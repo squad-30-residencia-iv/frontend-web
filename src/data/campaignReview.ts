@@ -1,6 +1,6 @@
-import type { CampaignChannel, CampaignDraft } from '../types/campaign'
+import type { CampaignDraft } from '../types/campaign'
 import { categoryOptions, productOptions, getBatchTotal, parseDiscount, parseProductCodes, type BenefitCatalog } from './campaignBenefits'
-import { campaignStores, type CampaignStore } from './campaignScope'
+import { campaignScopeLines, campaignStores, type CampaignStore } from './campaignScope'
 import { formatRedemptionTargets, formatRedemptionWindows } from './campaignRedemption'
 
 export interface CampaignReviewField {
@@ -16,7 +16,6 @@ export interface CampaignReviewSection {
 
 const numberFormat = new Intl.NumberFormat('pt-BR')
 const moneyFormat = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
-const channelLabels: Record<CampaignChannel, string> = { physical: 'Físico', virtual: 'Virtual' }
 
 function formatDateTime(value: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})$/.exec(value)
@@ -48,12 +47,6 @@ export function getCampaignReviewSections(
   const categories = catalog.categories ?? categoryOptions
   const products = catalog.products ?? productOptions
   const stores = catalog.stores ?? campaignStores
-  const isNetwork = scope.mode === 'network'
-  const channels = isNetwork ? scope.networkChannels : scope.storeChannels
-  const storeNames = scope.storeIds.map(id => {
-    const store = stores.find(item => item.id === id)
-    return store ? `${store.code} — ${store.name}` : 'Loja indisponível'
-  })
   const targetOptions = benefits.targetType === 'category' ? categories : products
   const pastedCodes = parseProductCodes(benefits.productCodes)
   const selectedNames = benefits.targetIds.map(id => {
@@ -78,8 +71,8 @@ export function getCampaignReviewSections(
   const isSpecific = benefits.application === 'specific'
   const isAutomatic = benefits.generationMode === 'automatic'
   const discountValue = benefits.discountType === 'percentage' ? benefits.percentage : benefits.fixedAmount
-  const conditionSeparator = rules.conditionMatch === 'all' ? ' E ' : ' OU '
-  const restrictionSeparator = rules.restrictionMatch === 'all' ? ' E ' : ' OU '
+  const conditionSeparator = ' E '
+  const restrictionSeparator = ' E '
 
   const benefitFields: CampaignReviewField[] = [
     { label: 'Desconto', value: benefits.discountType === 'percentage' ? 'Percentual' : 'Valor fixo' },
@@ -126,7 +119,7 @@ export function getCampaignReviewSections(
       step: 3,
       fields: [
         { label: 'Público', value: rules.audience === 'all' ? 'Todos os clientes' : 'Não informado' },
-        { label: 'Condições', value: rules.conditionMatch === 'all' ? 'Todas as condições — E' : 'Pelo menos uma condição — OU' },
+        { label: 'Condições', value: 'Todas as condições — E' },
         {
           label: 'Condição para ganhar',
           value: rules.conditions.map(item => {
@@ -135,7 +128,7 @@ export function getCampaignReviewSections(
             return `${type} ${operator} ${formatMoney(item.value)}`
           }).join(conditionSeparator) || 'Nenhuma condição adicionada',
         },
-        { label: 'Restrições', value: rules.restrictionMatch === 'all' ? 'Todas as restrições — E' : 'Pelo menos uma restrição — OU' },
+        { label: 'Restrições', value: 'Todas as restrições — E' },
         {
           label: 'Valor da compra para usar',
           value: rules.restrictions.map(item => {
@@ -147,12 +140,10 @@ export function getCampaignReviewSections(
       ],
     },
     {
-      title: 'Escopo e canais',
+      title: 'Onde a campanha vale',
       step: 4,
-      fields: [
-        { label: 'Rede', value: isNetwork ? 'Toda a rede' : (storeNames.join(', ') || 'Não informado') },
-        { label: 'Canais', value: channels.map(channel => channelLabels[channel]).join(', ') || 'Não informado' },
-      ],
+      // Uma linha por local, com o canal que aquele local recebe.
+      fields: campaignScopeLines(scope, stores).map(line => ({ label: line.location, value: line.channels })),
     },
     {
       title: 'Uso do voucher',

@@ -24,11 +24,12 @@ import './CampaignManagementPage.css'
 
 const numberFormat = new Intl.NumberFormat('pt-BR')
 const dateFormat = (date: string) => date.split('-').reverse().join('/')
+// Só a contagem real da lista: nenhuma fonte calcula variação por período (US-040, F-16).
 const metrics = [
-  { label: 'Campanhas Ativas', change: '+4.8%', icon: Play, tone: 'active' },
-  { label: 'Agendadas', change: '+1.2%', icon: CalendarDays, tone: 'scheduled' },
-  { label: 'Pausadas', change: '-2.4%', icon: Pause, tone: 'paused' },
-  { label: 'Encerradas', change: '+12.5%', icon: CheckSquare, tone: 'ended' },
+  { label: 'Campanhas Ativas', icon: Play, tone: 'active' },
+  { label: 'Agendadas', icon: CalendarDays, tone: 'scheduled' },
+  { label: 'Pausadas', icon: Pause, tone: 'paused' },
+  { label: 'Encerradas', icon: CheckSquare, tone: 'ended' },
 ]
 const statusOptions = [{ value: 'all', label: 'Todos os status' }, ...Object.entries(statusLabels).map(([value, label]) => ({ value, label }))]
 const periodOptions = [{ value: 'all', label: 'Todos os períodos' }, { value: '30', label: 'Últimos 30 dias' }, { value: '90', label: 'Últimos 90 dias' }]
@@ -132,7 +133,7 @@ export function CampaignManagementPage({ campaigns: providedCampaigns, isLoading
       >Nova campanha</Button>}
     />
     <section className="campaign-metrics" aria-label="Resumo de campanhas">
-      {metrics.map(({ label, change, icon: Icon, tone }) => <article className="campaign-metric" key={label}>
+      {metrics.map(({ label, icon: Icon, tone }) => <article className="campaign-metric" key={label}>
         <div>
           <h2>
             {label}
@@ -145,9 +146,6 @@ export function CampaignManagementPage({ campaigns: providedCampaigns, isLoading
           <strong>
               {campaigns.filter(campaign => campaign.status === tone).length}
           </strong>
-          <span className={`campaign-change ${tone === 'paused' ? 'campaign-change-negative' : ''}`}>
-            {change}
-          </span>
         </div>
       </article>)}
     </section>

@@ -365,7 +365,7 @@ function CampaignInfoSections({ sections, illustrative = true }: { sections: rea
       {sections.map(section => <div key={section.title}>
         <h3>{section.title}</h3>
         <dl>
-          {section.items.map(item => <div key={item.label}>
+          {section.items.map((item, index) => <div key={`${index}-${item.label}`}>
             <dt>{item.label}</dt>
             <dd>{item.value}</dd>
           </div>)}
@@ -500,7 +500,7 @@ export function CampaignDetailsPage({ campaignId, actorRole = currentUser.campai
       {canChange && !isDraft && <FeedbackAlert
         type="info"
         title="Configuração congelada"
-        description="Fora de rascunho a campanha não se edita. Para mudar alvos, quantidades, regras ou escopo, duplique-a: a cópia nasce em rascunho."
+        description="Fora de rascunho a campanha não se edita. Para mudar alvos, quantidades, regras ou onde a campanha vale, duplique-a: a cópia nasce em rascunho."
       />}
       {fromApi ? <p className="details-notice">
         <Info size={14} aria-hidden="true" />

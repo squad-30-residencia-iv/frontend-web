@@ -57,19 +57,22 @@ export async function fetchNetworkStores(networkId: string): Promise<CampaignSto
   const { data } = await api.get<unknown>('/api/v1/regions', { params: { networkId, activeOnly: true } })
   if (!Array.isArray(data)) throw new Error('Resposta inesperada do servidor.')
 
-  const regionIds = data.flatMap(region => isRecord(region) && typeof region.id === 'string' ? [region.id] : [])
-  const lists = await Promise.all(regionIds.map(async regionId => {
-    const response = await api.get<unknown>('/api/v1/establishments', { params: { regionId, activeOnly: true } })
-    return Array.isArray(response.data) ? response.data : []
+  const regions = data.flatMap(region => isRecord(region) && typeof region.id === 'string'
+    ? [{ id: region.id, name: typeof region.name === 'string' && region.name.trim() ? region.name : undefined }]
+    : [])
+  const lists = await Promise.all(regions.map(async region => {
+    const response = await api.get<unknown>('/api/v1/establishments', { params: { regionId: region.id, activeOnly: true } })
+    return (Array.isArray(response.data) ? response.data : []).map(store => ({ store, regionName: region.name }))
   }))
 
-  return lists.flat().flatMap(store => {
+  return lists.flat().flatMap(({ store, regionName }): CampaignStore[] => {
     if (!isRecord(store) || typeof store.id !== 'string' || typeof store.name !== 'string') return []
     return [{
       id: store.id,
       code: typeof store.code === 'string' ? store.code : '',
       name: store.name,
       channels: readChannels(store.channels),
+      ...(regionName ? { regionName } : {}),
     }]
   })
 }

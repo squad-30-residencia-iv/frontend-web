@@ -336,7 +336,7 @@ describe('Alvos e benefícios', () => {
     await user.type(grant, '2')
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(screen.getByRole('heading', { name: 'Regras e público' })).toBeVisible()
-    expect(screen.queryByRole('heading', { name: 'Escopo Organizacional' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Onde a campanha vale' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Revisão' })).not.toBeInTheDocument()
   })
 
@@ -441,7 +441,7 @@ describe('Regras e público', () => {
     await user.type(within(second).getByRole('textbox', { name: 'Valor' }), '350,50')
     await user.type(within(restriction).getByRole('textbox', { name: 'Mínimo' }), '50')
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
-    expect(screen.getByRole('heading', { name: 'Escopo Organizacional' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Onde a campanha vale' })).toBeVisible()
   })
 
   it('valida mínimo e máximo e permite máximo sem limite', async () => {
@@ -452,7 +452,7 @@ describe('Regras e público', () => {
     expect(screen.getByText('O máximo não pode ser menor que o mínimo.')).toBeVisible()
     await user.clear(maximum)
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
-    expect(screen.getByRole('heading', { name: 'Escopo Organizacional' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Onde a campanha vale' })).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Voltar' }))
     const minimum = screen.getByRole('textbox', { name: 'Mínimo' })
     await user.clear(minimum)
@@ -475,7 +475,7 @@ describe('Regras e público', () => {
     await user.click(screen.getByRole('button', { name: /Operador/ }))
     await user.click(await screen.findByRole('option', { name: 'Maior ou igual a' }))
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
-    expect(screen.getByRole('heading', { name: 'Escopo Organizacional' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Onde a campanha vale' })).toBeVisible()
   })
 
   it('confirma exclusão de todas as restrições e preserva condições no rascunho', async () => {
@@ -502,32 +502,23 @@ describe('Regras e público', () => {
     expect(screen.getByRole('group', { name: 'Restrição 1:' })).toBeVisible()
   })
 
-  it('explica grupos vazios e atualiza a combinação das restrições', async () => {
+  it('explica grupos vazios e une restrições com E', async () => {
     const user = await openRules({ ...initialCampaignDraft.rules, conditions: [], restrictions: [] })
     expect(screen.getByText('Nenhuma condição cadastrada neste grupo.')).toBeVisible()
     expect(screen.getByText('Nenhuma restrição cadastrada neste grupo.')).toBeVisible()
+    expect(screen.queryByRole('radio', { name: /Basta uma/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: /Exigir todas/ })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Adicionar restrição +' }))
-    expect(screen.getByText(/Com apenas uma regra/)).toBeVisible()
     expect(screen.queryByLabelText('Combinação entre restrições')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Adicionar restrição +' }))
     expect(screen.getByLabelText('Combinação entre restrições')).toHaveTextContent('E')
-    await user.click(screen.getByRole('radio', { name: /Basta uma.*restrições/ }))
-    expect(screen.getByLabelText('Combinação entre restrições')).toHaveTextContent('OU')
-    expect(screen.getByRole('radio', { name: /Exigir todas.*condições/ })).toBeChecked()
   })
 
-  it('preserva as três etapas, as coleções e as combinações ao voltar e avançar', async () => {
+  it('preserva as três etapas e as coleções ao voltar e avançar', async () => {
     const user = await openRules()
     expect(screen.queryByLabelText('Combinação entre condições')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('radio', { name: /Basta uma.*condições/ }))
-    await user.click(screen.getByRole('radio', { name: /Basta uma.*restrições/ }))
     await user.click(screen.getByRole('button', { name: 'Adicionar condição +' }))
-    expect(screen.getByLabelText('Combinação entre condições')).toHaveTextContent('OU')
-    expect(screen.getByText('Basta atender uma das 2 condições deste grupo.')).toBeVisible()
-    await user.click(screen.getByRole('radio', { name: /Exigir todas.*condições/ }))
     expect(screen.getByLabelText('Combinação entre condições')).toHaveTextContent('E')
-    expect(screen.getByRole('radio', { name: /Basta uma.*restrições/ })).toBeChecked()
-    await user.click(screen.getByRole('radio', { name: /Basta uma.*condições/ }))
     await user.type(within(screen.getByRole('group', { name: 'Condição 2:' })).getByRole('textbox', { name: 'Valor' }), '500')
     await user.click(screen.getByRole('button', { name: 'Voltar' }))
     expect(screen.getByRole('textbox', { name: 'Valor do desconto (%)' })).toHaveValue('20')
@@ -536,9 +527,8 @@ describe('Regras e público', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(within(screen.getByRole('group', { name: 'Condição 2:' })).getByRole('textbox', { name: 'Valor' })).toHaveValue('500')
-    expect(screen.getByRole('radio', { name: /Basta uma.*condições/ })).toBeChecked()
-    expect(screen.getByRole('radio', { name: /Basta uma.*restrições/ })).toBeChecked()
-    expect(screen.getByLabelText('Combinação entre condições')).toHaveTextContent('OU')
+    expect(screen.getByLabelText('Combinação entre condições')).toHaveTextContent('E')
+    expect(screen.queryByRole('radio', { name: /Basta uma/ })).not.toBeInTheDocument()
   })
 
   it('salva e restaura regras e avança para a quarta etapa', async () => {
@@ -553,8 +543,8 @@ describe('Regras e público', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(screen.getByRole('textbox', { name: 'Valor' })).toHaveValue('450,00')
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
-    expect(screen.getByRole('heading', { name: 'Escopo Organizacional' })).toBeVisible()
-    expect(screen.getByRole('heading', { name: 'Escopo Organizacional' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Onde a campanha vale' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Onde a campanha vale' })).toBeVisible()
     expect(screen.queryByRole('heading', { name: 'Revisão' })).not.toBeInTheDocument()
   })
 
@@ -624,18 +614,45 @@ async function openScope(scope = initialCampaignDraft.scope) {
   return user
 }
 
-describe('Escopo e canais', () => {
+describe('Onde a campanha vale', () => {
   it('avança da terceira etapa, marca progresso e mostra os campos editáveis', async () => {
     await openScope()
-    expect(screen.getByRole('heading', { name: 'Escopo Organizacional' })).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'Onde a campanha vale' })).toHaveFocus()
     const summary = screen.getByRole('complementary', { name: 'Resumo da configuração' })
-    expect(within(summary).getByText('Escopo organizacional').closest('li')).toHaveTextContent('Escopo organizacional: completo')
+    expect(within(summary).getByText('Onde a campanha vale').closest('li')).toHaveTextContent('Onde a campanha vale: completo')
     const progress = screen.getByRole('navigation', { name: 'Etapas da criação' })
-    expect(within(progress).getByText('Escopo e canais').closest('li')).toHaveAttribute('aria-current', 'step')
+    expect(within(progress).getByText('Onde vale').closest('li')).toHaveAttribute('aria-current', 'step')
     expect(within(progress).getByText('Regras e público').closest('li')).toHaveTextContent('concluída')
-    expect(screen.getByRole('checkbox', { name: 'Toda a rede' })).not.toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Toda a rede' })).not.toBeChecked()
     expect(screen.getByRole('textbox', { name: 'Buscar lojas' })).toBeEnabled()
     for (const checkbox of screen.getAllByRole('checkbox')) expect(checkbox).toBeEnabled()
+  })
+
+  it('não marca Informações básicas como pendente só porque o relógio passou do início', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 30, 10, 0, 0))
+    localStorage.setItem(campaignDraftStorageKey, JSON.stringify({
+      ...initialCampaignDraft,
+      information: {
+        ...initialCampaignDraft.information,
+        name: 'Campanha de escopo',
+        start: '2026-11-30T10:00',
+        end: '2026-12-31T23:59',
+      },
+    }))
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    render(<><App /><FeedbackProvider /></>)
+    try {
+      await user.click(screen.getByRole('button', { name: 'Continuar' }))
+      act(() => { vi.setSystemTime(new Date(2026, 10, 30, 10, 2, 0)) })
+      await user.click(screen.getByRole('button', { name: 'Continuar' }))
+      await user.click(screen.getByRole('button', { name: 'Continuar' }))
+      expect(screen.getByRole('heading', { name: 'Onde a campanha vale' })).toBeVisible()
+      expect(within(screen.getByRole('complementary', { name: 'Resumo da configuração' })).getByText('Informações básicas').closest('li'))
+        .toHaveTextContent('Informações básicas: completo')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('não avança da terceira etapa com regras inválidas', async () => {
@@ -643,7 +660,7 @@ describe('Escopo e canais', () => {
     await user.clear(screen.getByRole('textbox', { name: 'Valor' }))
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(screen.getByRole('heading', { name: 'Regras e público' })).toBeVisible()
-    expect(screen.queryByRole('heading', { name: 'Escopo Organizacional' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Onde a campanha vale' })).not.toBeInTheDocument()
   })
 
   it('valida lojas e canais e foca a busca sem apagar os dados anteriores', async () => {
@@ -658,7 +675,7 @@ describe('Escopo e canais', () => {
 
   it('valida toda a rede e avança para a revisão', async () => {
     const user = await openScope()
-    await user.click(screen.getByRole('checkbox', { name: 'Toda a rede' }))
+    await user.click(screen.getByRole('radio', { name: 'Toda a rede' }))
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(screen.getByText('Selecione ao menos um canal para toda a rede.')).toBeVisible()
     const channels = screen.getByRole('group', { name: 'Canais de toda a rede' })
@@ -670,7 +687,7 @@ describe('Escopo e canais', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(screen.getByRole('heading', { name: 'Revisão' })).toBeVisible()
     expect(screen.queryByText('Campanha salva como rascunho.')).not.toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Escopo e canais' })).toHaveTextContent('Físico, Virtual')
+    expect(screen.getByRole('region', { name: 'Onde a campanha vale' })).toHaveTextContent('Físico e Virtual')
     expect(localStorage.getItem(campaignDraftStorageKey)).not.toBeNull()
   })
 
@@ -688,8 +705,8 @@ describe('Escopo e canais', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(screen.getByRole('heading', { name: 'Revisão' })).toBeVisible()
-    expect(screen.getByRole('region', { name: 'Escopo e canais' })).toHaveTextContent('Loja Shopping')
-    expect(screen.getByRole('region', { name: 'Escopo e canais' })).toHaveTextContent('Loja Centro')
+    expect(screen.getByRole('region', { name: 'Onde a campanha vale' })).toHaveTextContent('Loja Shopping')
+    expect(screen.getByRole('region', { name: 'Onde a campanha vale' })).toHaveTextContent('Loja Centro')
   })
 
   it('mostra busca vazia, remove loja selecionada e permite desmarcar os canais', async () => {
@@ -713,7 +730,7 @@ describe('Escopo e canais', () => {
       storeChannels: ['virtual'],
       networkChannels: ['physical'],
     })
-    await user.click(screen.getByRole('checkbox', { name: 'Toda a rede' }))
+    await user.click(screen.getByRole('radio', { name: 'Toda a rede' }))
     await user.click(screen.getByRole('button', { name: 'Voltar' }))
     expect(screen.getByRole('textbox', { name: 'Valor' })).toHaveValue('200,00')
     await user.click(screen.getByRole('button', { name: 'Voltar' }))
@@ -721,7 +738,7 @@ describe('Escopo e canais', () => {
     await user.click(screen.getByRole('button', { name: 'Voltar' }))
     expect(screen.getByRole('textbox', { name: 'Nome da campanha' })).toHaveValue('Campanha de escopo')
     for (let step = 1; step <= 3; step += 1) await user.click(screen.getByRole('button', { name: 'Continuar' }))
-    expect(screen.getByRole('checkbox', { name: 'Toda a rede' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Toda a rede' })).toBeChecked()
     expect(screen.getByRole('list', { name: 'Lojas selecionadas' })).toHaveTextContent('Loja Shopping')
     expect(within(screen.getByRole('group', { name: 'Canais das lojas específicas' })).getByRole('checkbox', { name: 'Virtual' })).toBeChecked()
     expect(within(screen.getByRole('group', { name: 'Canais de toda a rede' })).getByRole('checkbox', { name: 'Físico' })).toBeChecked()
@@ -729,13 +746,13 @@ describe('Escopo e canais', () => {
 
   it('salva e restaura o escopo junto com o rascunho', async () => {
     const user = await openScope()
-    await user.click(screen.getByRole('checkbox', { name: 'Toda a rede' }))
+    await user.click(screen.getByRole('radio', { name: 'Toda a rede' }))
     await user.click(within(screen.getByRole('group', { name: 'Canais de toda a rede' })).getByRole('checkbox', { name: 'Físico' }))
     await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }))
     await user.click(within(screen.getByRole('navigation', { name: 'Caminho' })).getByRole('link', { name: 'Campanhas' }))
     await user.click(screen.getByRole('button', { name: 'Nova campanha' }))
     for (let step = 1; step <= 3; step += 1) await user.click(screen.getByRole('button', { name: 'Continuar' }))
-    expect(screen.getByRole('checkbox', { name: 'Toda a rede' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Toda a rede' })).toBeChecked()
     expect(within(screen.getByRole('group', { name: 'Canais de toda a rede' })).getByRole('checkbox', { name: 'Físico' })).toBeChecked()
   })
 
@@ -748,7 +765,7 @@ describe('Escopo e canais', () => {
     const user = setup()
     expect(screen.getByRole('textbox', { name: 'Nome da campanha' })).toHaveValue('Rascunho de três etapas')
     for (let step = 1; step <= 3; step += 1) await user.click(screen.getByRole('button', { name: 'Continuar' }))
-    expect(screen.getByRole('checkbox', { name: 'Toda a rede' })).not.toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Toda a rede' })).not.toBeChecked()
     expect(screen.getByRole('textbox', { name: 'Buscar lojas' })).toHaveValue('')
   })
 })
@@ -827,15 +844,15 @@ describe('Revisão geral', () => {
     expect(screen.getByRole('heading', { name: 'Revisão' })).toHaveFocus()
     const progress = screen.getByRole('navigation', { name: 'Etapas da criação' })
     expect(within(progress).getByText('Revisão').closest('li')).toHaveAttribute('aria-current', 'step')
-    expect(within(progress).getByText('Escopo e canais').closest('li')).toHaveTextContent('concluída')
+    expect(within(progress).getByText('Onde vale').closest('li')).toHaveTextContent('concluída')
     const information = screen.getByRole('region', { name: 'Informações' })
     expect(information).toHaveTextContent('Campanha de escopo')
     expect(information).toHaveTextContent('01/12/2026 08:00 a 31/12/2026 23:59')
     expect(information).toHaveTextContent('30 dias após a emissão')
     expect(information).not.toHaveTextContent('Toda a rede')
-    const scope = screen.getByRole('region', { name: 'Escopo e canais' })
+    const scope = screen.getByRole('region', { name: 'Onde a campanha vale' })
     expect(scope).toHaveTextContent('Toda a rede')
-    expect(scope).toHaveTextContent('Físico, Virtual')
+    expect(scope).toHaveTextContent('Físico e Virtual')
     expect(screen.getByRole('region', { name: 'Alvo e benefícios' })).toHaveTextContent('20%')
     expect(screen.getByRole('region', { name: 'Regras e público' })).toHaveTextContent(/R\$\s*200,00/)
     expect(screen.getByRole('region', { name: 'Regras e público' })).toHaveTextContent('Sem limite')
@@ -845,7 +862,7 @@ describe('Revisão geral', () => {
     expect(within(progress).getByRole('button', { name: 'Informações, etapa concluída. Abrir etapa.' })).toBeVisible()
     expect(within(progress).getByRole('button', { name: 'Alvos e benefícios, etapa concluída. Abrir etapa.' })).toBeVisible()
     expect(within(progress).getByRole('button', { name: 'Regras e público, etapa concluída. Abrir etapa.' })).toBeVisible()
-    expect(within(progress).getByRole('button', { name: 'Escopo e canais, etapa concluída. Abrir etapa.' })).toBeVisible()
+    expect(within(progress).getByRole('button', { name: 'Onde vale, etapa concluída. Abrir etapa.' })).toBeVisible()
     expect(within(progress).getByRole('button', { name: 'Uso do voucher, etapa concluída. Abrir etapa.' })).toBeVisible()
     const usage = screen.getByRole('region', { name: 'Uso do voucher' })
     expect(usage).toHaveTextContent('Mesmos produtos da concessão')
@@ -871,9 +888,9 @@ describe('Revisão geral', () => {
 
   it('abre o escopo pelo Editar da revisão', async () => {
     const user = await openReview()
-    await user.click(screen.getByRole('button', { name: 'Editar Escopo e canais' }))
-    expect(screen.getByRole('checkbox', { name: 'Toda a rede' })).toBeChecked()
-    expect(screen.getByRole('heading', { name: 'Escopo Organizacional' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Editar Onde a campanha vale' }))
+    expect(screen.getByRole('radio', { name: 'Toda a rede' })).toBeChecked()
+    expect(screen.getByRole('heading', { name: 'Onde a campanha vale' })).toHaveFocus()
   })
 
   it('volta ao escopo, permite corrigir dados e atualiza a revisão', async () => {
@@ -881,7 +898,7 @@ describe('Revisão geral', () => {
     await user.click(screen.getByRole('button', { name: 'Voltar' }))
     expect(screen.getByRole('heading', { name: 'Uso do voucher' })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Voltar' }))
-    expect(screen.getByRole('checkbox', { name: 'Toda a rede' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Toda a rede' })).toBeChecked()
     const channels = screen.getByRole('group', { name: 'Canais de toda a rede' })
     await user.click(within(channels).getByRole('checkbox', { name: 'Virtual' }))
     await user.click(screen.getByRole('button', { name: 'Voltar' }))
@@ -892,7 +909,7 @@ describe('Revisão geral', () => {
     await user.type(name, 'Campanha revisada')
     for (let step = 1; step <= 5; step += 1) await user.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(screen.getByRole('region', { name: 'Informações' })).toHaveTextContent('Campanha revisada')
-    expect(screen.getByRole('region', { name: 'Escopo e canais' })).not.toHaveTextContent('Virtual')
+    expect(screen.getByRole('region', { name: 'Onde a campanha vale' })).not.toHaveTextContent('Virtual')
   })
 
   it('salva de forma simulada, retorna ao gerenciamento e inicia outro formulário limpo', async () => {
@@ -953,7 +970,7 @@ async function continueToReview(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Continuar' }))
   await user.click(screen.getByRole('button', { name: 'Continuar' }))
   await user.click(screen.getByRole('button', { name: 'Continuar' }))
-  await screen.findByRole('heading', { name: 'Escopo Organizacional' })
+  await screen.findByRole('heading', { name: 'Onde a campanha vale' })
   await user.type(screen.getByRole('textbox', { name: 'Buscar lojas' }), 'Centro')
   await screen.findByRole('button', { name: /Loja Centro/ })
   await user.click(screen.getByRole('button', { name: 'Continuar' }))

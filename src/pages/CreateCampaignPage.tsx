@@ -50,7 +50,7 @@ import { fetchCustomerGroups, previewCustomerGroups } from '../services/customer
 import { ApiProblemError } from '../services/problemDetails'
 import './CreateCampaignPage.css'
 
-const steps = ['Informações', 'Alvos e benefícios', 'Regras e público', 'Escopo e canais', 'Uso do voucher', 'Revisão']
+const steps = ['Informações', 'Alvos e benefícios', 'Regras e público', 'Onde vale', 'Uso do voucher', 'Revisão']
 
 type WizardStep = 1 | 2 | 3 | 4 | 5 | 6
 
@@ -95,7 +95,9 @@ export function CreateCampaignPage({ campaignId }: CreateCampaignPageProps = {})
   const returnPath = campaignId ? `/campanhas/${campaignId}` : '/campanhas'
   const information = draft.information
   const dirty = JSON.stringify(draft) !== savedDraft || batchSelection !== null
-  const basicInformationComplete = Object.keys(validateCampaignInformation(draft, informationOptions)).length === 0
+  const basicInformationComplete = Object.keys(validateCampaignInformation(draft, {
+    requireFutureStart: informationOptions.requireFutureStart && step === 1,
+  })).length === 0
 
   useEffect(() => {
     const heading = formRef.current?.querySelector<HTMLElement>('h2')
@@ -436,7 +438,7 @@ export function CreateCampaignPage({ campaignId }: CreateCampaignPageProps = {})
     { label: 'Informações básicas', complete: basicInformationComplete, step: 1 },
     { label: 'Alvos, benefícios e quantidade', complete: benefitsComplete && quantityComplete, step: 2 },
     { label: 'Público elegível', complete: visitedRules && draft.rules.audience === 'all', step: 3 },
-    { label: 'Escopo organizacional', complete: visitedScope, step: 4 },
+    { label: 'Onde a campanha vale', complete: visitedScope, step: 4 },
     { label: 'Uso do voucher', complete: visitedRedemption, step: 5 },
     { label: 'Condições de geração', complete: step === 6 && validateCampaignDraft(draft, draftCatalog, batchCustomerCount, informationOptions).firstInvalid === null, step: 6 },
   ]
@@ -456,7 +458,7 @@ export function CreateCampaignPage({ campaignId }: CreateCampaignPageProps = {})
           {editPhase === 'loading' && <Loading message="Carregando rascunho…" />}
           {editPhase === 'locked' && <EmptyState
             title="Esta campanha não pode ser editada"
-            description="Fora de rascunho a configuração não muda: a mecânica congela na aprovação. Para mudar alvos, quantidades, regras ou escopo, duplique a campanha no detalhe."
+            description="Fora de rascunho a configuração não muda: a mecânica congela na aprovação. Para mudar alvos, quantidades, regras ou onde a campanha vale, duplique a campanha no detalhe."
             action={<Button variant="secondary" onPress={() => navigate(returnPath)}>Voltar para a campanha</Button>}
           />}
           {editPhase === 'missing' && <EmptyState

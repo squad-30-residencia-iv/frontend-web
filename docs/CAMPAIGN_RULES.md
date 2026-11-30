@@ -1,10 +1,8 @@
 # US-006 — Terceira etapa: Regras e público
 
 ## Atualização US-018 — Combinação de regras
-- Cada grupo reúne suas regras e sua própria escolha: **Exigir todas** (`all`, E) ou **Basta uma** (`any`, OU), com explicação junto ao controle.
-- Conectores entre cards acompanham a escolha; grupos vazios ou com um item recebem orientação contextual. A escolha é mantida mesmo com um único item para valer ao adicionar os demais.
-- Condições e restrições continuam independentes. Tipos, validação, edição, exclusão de condições, persistência e revisão permanecem com os mesmos contratos; nenhuma regra comercial foi acrescentada.
-- Controles nativos de rádio preservam interação por teclado; opções selecionadas têm destaque e foco visível. Em telas estreitas ficam empilhadas.
+- A tela chegou a oferecer **Exigir todas** / **Basta uma**. A API só avalia E; a US-036 removeu os rádios e os campos `conditionMatch` / `restrictionMatch`.
+- Conectores entre dois ou mais cards mostram **E**. Grupo vazio informa que não há itens. Condições e restrições seguem independentes.
 
 ## Integração e navegação
 CreateCampaignPage continua sendo o único formulário, com o único CampaignDraft. A propriedade rules foi acrescentada ao contrato central, junto de information e benefits. Estado step agora aceita 1, 2 ou 3, reaproveitando layout, sidebar, cabeçalho, indicador e resumo.
@@ -14,9 +12,9 @@ A rota permanece /campanhas/nova. Para avaliar, abra essa URL na porta mostrada 
 
 ## Campos e interações
 Público elegível: Todos os clientes, única opção revelada pela imagem.
-Condições para geração: todas as condições (E) ou pelo menos uma (OU), via radios nativos acessíveis. Coleção de condições, cada uma com identificador local estável, tipo Valor total da compra, operador Maior ou igual a e valor monetário editável. Adicionar condição cria novo item sem apagar os anteriores.
-Restrições: todas (E) ou pelo menos uma (OU). Coleção com identificadores estáveis, tipo Valor da compra, mínimo e máximo opcional. Adicionar restrição cria outro item editável. Máximo vazio representa Sem limite.
-Defaults transcritos: uma condição de R$200,00, uma restrição com mínimo R$100,00 e sem máximo; combinações E. Itens novos recebem valores vazios para preenchimento. IDs UUID são criados apenas ao adicionar, preservados ao editar, voltar e salvar.
+Condições para geração: todas as condições precisam ser atendidas (E). Coleção de condições, cada uma com identificador local estável, tipo Valor total da compra, operador Maior ou igual a e valor monetário editável. Adicionar condição cria novo item sem apagar os anteriores.
+Restrições: faixa de valor da compra para usar o voucher. Coleção com identificadores estáveis, tipo Valor da compra, mínimo e máximo opcional. Adicionar restrição cria outro item editável. Máximo vazio representa Sem limite.
+Defaults transcritos: uma condição de R$200,00, uma restrição com mínimo R$100,00 e sem máximo. Itens novos recebem valores vazios para preenchimento. IDs UUID são criados apenas ao adicionar, preservados ao editar, voltar e salvar.
 Sem remoção: essa ação não aparece na referência. Não foi inventada exclusão nem confirmação adicional. O modal de descarte de saída existente permanece para alterações não salvas.
 
 ## Validação e persistência

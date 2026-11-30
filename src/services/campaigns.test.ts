@@ -5,9 +5,11 @@ import { server } from '../mocks/server'
 import { api } from './api'
 import { campaignDraftStorageKey } from '../data/campaignDraft'
 import {
+  apiScopeLines,
   redemptionTargetsBody,
   redemptionWindowsBody,
   campaignPersistBlocker,
+  campaignPersistNotices,
   campaignToDraft,
   duplicateCampaign,
   fetchCampaignDetails,
@@ -80,6 +82,14 @@ describe('campanhas da rede', () => {
     } finally { post.mockRestore(); put.mockRestore() }
   })
 
+  it('avisa que o lote é gerado no início da vigência', () => {
+    const draft = structuredClone(initialCampaignDraft)
+    draft.benefits.generationMode = 'batch'
+    expect(campaignPersistNotices(draft)[0]).toBe(
+      'Os vouchers são gerados no início da vigência. A validade em dias é o prazo de uso, igual para todos; o fim da campanha não encerra o voucher.',
+    )
+  })
+
   it('aceita o lote quando a união cabe no teto e recusa quando passa', () => {
     const draft = structuredClone(initialCampaignDraft)
     draft.benefits.generationMode = 'batch'
@@ -142,17 +152,13 @@ describe('campanhas da rede', () => {
     expect(items[0]?.items[0]?.benefitValue).toBe(10)
   })
 
-  it('não envia benefício extra nem condição em qualquer', () => {
+  it('não envia benefício extra', () => {
     const extra = {
       ...initialCampaignDraft,
       benefits: { ...initialCampaignDraft.benefits, addedBenefits: [{ type: 'percentage' as const, value: '5' }] },
     }
-    const anyMatch = {
-      ...initialCampaignDraft,
-      rules: { ...initialCampaignDraft.rules, conditionMatch: 'any' as const },
-    }
     expect(campaignPersistBlocker(extra)).toMatch(/um benefício por alvo/)
-    expect(campaignPersistBlocker(anyMatch)).toMatch(/valem juntas/)
+    expect(campaignPersistBlocker(initialCampaignDraft)).toBeNull()
   })
 
   it('cria uma vez e reaproveita o id se um PUT falhar', async () => {
@@ -218,6 +224,21 @@ describe('escopo e edição do rascunho (US-021)', () => {
     expect(scopeSummary([store])).toBe('001 — Loja Centro')
     expect(scopeSummary([store, region])).toBe('2 locais')
     expect(toListCampaign({ ...campaign, scopes: [region] }).scope).toBe('Região Norte')
+  })
+
+  it('mostra no detalhe uma linha por local, cada uma com os seus canais (US-033)', () => {
+    const centro = { regionId: null, establishmentId: 'loja-centro', name: 'Loja Centro', code: '001', channels: ['Physical'] }
+    const online = { regionId: null, establishmentId: 'loja-online', name: 'Loja Online', code: '003', channels: ['Virtual'] }
+    const region = { regionId: 'r1', establishmentId: null, name: 'Norte', code: null, channels: ['Virtual', 'Physical'] }
+    const network = { regionId: null, establishmentId: null, name: null, code: null, channels: ['Physical'] }
+
+    expect(apiScopeLines([centro, online])).toEqual([
+      { location: '001 — Loja Centro', channels: 'Físico' },
+      { location: '003 — Loja Online', channels: 'Virtual' },
+    ])
+    expect(apiScopeLines([network])).toEqual([{ location: 'Toda a rede', channels: 'Físico' }])
+    expect(apiScopeLines([region])).toEqual([{ location: 'Região Norte', channels: 'Físico e Virtual' }])
+    expect(apiScopeLines(undefined)).toEqual([{ location: 'Locais', channels: 'Não definidos' }])
   })
 
   it('monta PUT items com productCode exclusivo e une o seletor', () => {

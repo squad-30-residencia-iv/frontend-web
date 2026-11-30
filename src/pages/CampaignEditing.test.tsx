@@ -55,7 +55,7 @@ describe('Reabrir o rascunho gravado (US-021)', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
-    expect(await screen.findByRole('checkbox', { name: 'Toda a rede' })).toBeChecked()
+    expect(await screen.findByRole('radio', { name: 'Toda a rede' })).toBeChecked()
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
     await screen.findByRole('heading', { name: 'Uso do voucher' })
     await user.click(screen.getByRole('button', { name: 'Continuar' }))

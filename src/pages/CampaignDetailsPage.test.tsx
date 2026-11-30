@@ -106,7 +106,7 @@ describe('Detalhes da campanha: campanha de referência', () => {
   it('mostra os três blocos de informações detalhadas', () => {
     setup()
     const info = screen.getByRole('region', { name: 'Informações detalhadas' })
-    for (const title of ['Alvos e benefícios', 'Regras e público', 'Escopo e canais']) {
+    for (const title of ['Alvos e benefícios', 'Regras e público', 'Onde a campanha vale']) {
       expect(within(info).getByRole('heading', { name: title })).toBeVisible()
     }
     expect(info).toHaveTextContent('20% sobre o valor total da compra')
