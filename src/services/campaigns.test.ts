@@ -481,3 +481,18 @@ describe('uso do voucher na API (US-034)', () => {
     ])
   })
 })
+
+describe('ids nas URLs da API (US-039, F-03)', () => {
+  it('codifica o id da campanha no caminho da chamada', async () => {
+    const paths: string[] = []
+    server.use(http.get('*/api/v1/campaigns/:id', ({ request }) => {
+      paths.push(new URL(request.url).pathname)
+      return HttpResponse.json({ status: 404 }, { status: 404 })
+    }))
+
+    await fetchCampaignDetails('../networks?x=1').catch(() => undefined)
+
+    expect(paths).toEqual(['/api/v1/campaigns/..%2Fnetworks%3Fx%3D1'])
+  })
+})
+

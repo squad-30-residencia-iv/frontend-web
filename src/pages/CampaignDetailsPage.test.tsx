@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { App } from '../App'
+import { AppWithoutSessionGuard } from '../test/routes'
 import { FeedbackProvider } from '../components/ui/FeedbackProvider'
 import { referenceCampaignId } from '../data/campaignDetails'
 import { networkCampaigns } from '../mocks/handlers/campaigns'
@@ -179,15 +179,16 @@ describe('Detalhes da campanha: rota e erros', () => {
     expect(window.location.pathname).toBe('/campanhas')
   })
 
-  it('o App resolve /campanhas/:id e mantém /campanhas/nova na criação', () => {
+  it('o App só abre /campanhas/:id com Guid: um id local mostra "não encontrada" (US-039, F-03)', () => {
     window.history.replaceState(null, '', '/campanhas/3')
-    render(<App />)
-    expect(screen.getByRole('heading', { level: 2, name: 'Volta às Aulas Kids' })).toBeVisible()
+    render(<AppWithoutSessionGuard />)
+    expect(screen.getByRole('heading', { name: 'Campanha não encontrada' })).toBeVisible()
+    expect(screen.queryByRole('heading', { level: 2, name: 'Volta às Aulas Kids' })).not.toBeInTheDocument()
   })
 
   it('o App não quebra com um endereço malformado', () => {
     window.history.replaceState(null, '', '/campanhas/%E0%A4%A')
-    render(<App />)
+    render(<AppWithoutSessionGuard />)
     expect(screen.getByRole('heading', { name: 'Campanha não encontrada' })).toBeVisible()
   })
 

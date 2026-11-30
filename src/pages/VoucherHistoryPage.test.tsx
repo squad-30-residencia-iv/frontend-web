@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { App } from '../App'
+import { AppWithoutSessionGuard } from '../test/routes'
 import { getVoucherHistory, referenceVoucherId } from '../data/voucherHistory'
 import { vouchers } from '../data/vouchers'
 import type { VoucherHistory } from '../types/voucherHistory'
@@ -132,7 +132,7 @@ describe('Histórico do voucher', () => {
 
   it('o App resolve /vouchers/:id/historico', async () => {
     window.history.replaceState(null, '', '/vouchers/voucher-2/historico')
-    render(<App />)
+    render(<AppWithoutSessionGuard />)
     expect(await screen.findByRole('table', { name: 'Resumo' })).toHaveTextContent('VCH-3D7B44')
     expect(screen.getByRole('heading', { level: 1, name: 'Histórico do voucher' })).toBeVisible()
   })

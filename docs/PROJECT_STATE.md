@@ -8,7 +8,7 @@
 
 - **Sprint:** Sprint 1
 - **Foco:** Com `VITE_USE_MOCK=false`, o portal autentica e mostra `profile.name`, lista campanhas, grava o rascunho (incluindo grupos do lote) e, no detalhe de um Guid, o analista submete e o gestor aprova ou reprova. A barra de uso é a parcela do limite já confirmada ou reservada. Com `networkId`, vouchers, histórico, relatórios e auditoria leem a API. Na criação, a validade do voucher é só em dias, o desconto é único, a vigência começa no horário atual (fim vazio) e o lote grava `PUT /customer-groups`. O administrador mantém cadastros, aplicações satélite e grupos de CPF. Pausar e encerrar campanhas de Guid usam a API.
-- **Última atualização:** 2026-11-25 (US-032 / issue #57 na `main`; US-030, US-031 e vigência na `staging`).
+- **Última atualização:** 2026-11-30 (US-039 / issue #61: rota protegida fechada e id da campanha só como Guid; fatia 3 da fila da auditoria).
 
 O que o portal faz hoje:
 
@@ -25,6 +25,8 @@ O que o portal faz hoje:
 
 ## 🚧 Tarefas em Andamento
 
+- [x] US-039 / issue #61 (F-08 e F-03 da auditoria, fatia 3 da fila alinhada em 2026-11-30): `ProtectedRoute` com hooks no topo e fechada sem `AuthProvider`; `/campanhas/:id` e `/editar` só com Guid ("Campanha não encontrada" sem chamar a API); ids codificados nas URLs da API. Spec `completed/US-039-rota-protegida-e-id-da-campanha.md`.
+- [ ] Issue #61, o que ficou fora da fatia 3: filtro da listagem com período real (F-16, fatia 4) e o arquivo `tatus --short` (F-24, para depois).
 - [x] US-034 / issue #59: etapa **Uso do voucher** (5) no assistente, com categorias/produtos de uso e janelas de dia e horário (inclusive a que vira a noite); etapa 3 separa ganhar de usar; `saveCampaignDraft` grava `PUT /redemption-targets` e `/redemption-windows` e o `GET` reabre. Revisão e detalhe em texto humano. Spec `completed/US-034-restricoes-no-resgate.md`; doc `CAMPAIGN_REDEMPTION.md`.
 - [x] US-033 / issue #60: etapa 4, revisão e detalhe explicam **onde a campanha vale** (radios exclusivos, canais explicados, árvore Rede → Região → Loja → Canal, uma linha por local com o canal). Sem mudar o `PUT /scopes`. Spec `completed/US-033-onde-a-campanha-vale.md`.
 - [x] US-032 / issue #57: estrutura de Relatórios sempre montada, catálogo/overview defensivos, quatro filtros reais, cancelamento e CSV aplicados implementados. Imagem do Figma recebida: gráficos com mesma largura, rosca e tabelas compactas. Verify aprovado (419 testes/43 arquivos) e build aprovado. Conferência visual no navegador indisponível: host integrado indisponível e Chrome não autorizado. Veja `REPORTS.md` e spec `completed/US-032-relatorios-issue57.md`.
@@ -59,6 +61,7 @@ O que o portal faz hoje:
 
 ## ✅ Últimas Entregas Concluídas
 
+- US-039 (issue #61, 2026-11-30): a `ProtectedRoute` não mostra a página sem `AuthProvider` nem sem sessão. O `App` separa a tabela de rotas (`resolveRoute`) da guarda. Campanha com id que não é Guid na URL mostra "Campanha não encontrada" (`CampaignNotFoundPage`) sem chamada à API. `encodeURIComponent` nos ids de campanhas, grupos, cadastros, aplicações, vouchers e auditoria. Os testes das páginas no modo de demonstração usam `src/test/routes.tsx` (as rotas sem a guarda); os que precisam de sessão usam `src/test/session.ts`.
 - US-034 (issue #59, 2026-11-29): etapa **Uso do voucher** entre **Onde vale** e a Revisão (agora etapa 6). Listas vazias = uso igual ao de hoje; a submissão não exige a etapa. Spec `completed/US-034-restricoes-no-resgate.md`.
 - US-033 (issue #60, 2026-11-29): etapa 4 **Onde a campanha vale** com dois radios, explicação de canais e da união de lojas e a prévia em árvore. Revisão e detalhe listam cada local com o seu canal. Spec `completed/US-033-onde-a-campanha-vale.md`.
 - Vigência na criação (2026-11-23): campanha nova abre com início no minuto atual e fim vazio; **Continuar** recusa início anterior ao agora. Rascunho reaberto da API não perde a vigência já salva. Commit `4c01f47`.
@@ -94,6 +97,8 @@ O que o portal faz hoje:
 
 ## ⚠️ Bloqueios & Decisões Recentes
 
+- Rota protegida fechada (US-039, 2026-11-30): no portal, toda página exceto o login passa pela `ProtectedRoute`, que não renderiza nada sem `AuthProvider` ou sem sessão. Teste de página que precisa do modo de demonstração (sem sessão) renderiza `AppWithoutSessionGuard` (`src/test/routes.tsx`); teste que passa pelo `App` precisa de `AuthProvider` e sessão (`signInForTest`, em `src/test/session.ts`). Não voltar ao fail-open.
+- Id da campanha na URL (US-039): só Guid. Os ids locais `1` a `5` existem só nos testes de componente da página de detalhes.
 - Com `VITE_USE_MOCK=false` e `VITE_API_BASE_URL`, o navegador chama a API direto. O CORS libera a origem do portal, não cada usuário. `http://127.0.0.1:5173` não é a mesma origem de `http://localhost:5173`.
 - Home, gerenciamento, o fim do assistente e o detalhe de um Guid leem ou gravam a API. Sem sessão, o assistente continua em `createCampaign`. Ids locais continuam em `getCampaignDetails`. Com rede, vouchers/relatórios/auditoria usam a API; sem rede autenticada, lista vazia; testes isolados sem `AuthProvider` usam o mock local.
 - Carregadores das páginas de acompanhamento: não criar `const resolveX = loadX ?? (() => …)` fora do efeito e colocá-lo nas deps — a identidade muda a cada render e cancela o fetch em loop (loading infinito). Resolver o loader **dentro** do `useEffect`, dependendo só de `loadX`, `networkId`/`user` e `attempt`.

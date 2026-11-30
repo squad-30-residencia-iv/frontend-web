@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { VoucherLookupPage } from './VoucherLookupPage'
-import { App } from '../App'
+import { AppWithoutSessionGuard } from '../test/routes'
 import { emptyVoucherFilters, filterVouchers, vouchers } from '../data/vouchers'
 import type { Voucher } from '../types/voucher'
 
@@ -28,7 +28,7 @@ async function selectOption(user: ReturnType<typeof userEvent.setup>, label: Reg
 describe('Consulta de Vouchers', () => {
   it('renderiza a rota, cabeçalho com subtítulo, sidebar ativa e sete linhas mascaradas', async () => {
     window.history.replaceState(null, '', '/vouchers')
-    render(<App />)
+    render(<AppWithoutSessionGuard />)
     expect(await screen.findByRole('table')).toBeVisible()
     expect(screen.getByRole('heading', { level: 1, name: 'Consulta de Vouchers' })).toBeVisible()
     expect(screen.getByText('Consulte os vouchers emitidos e acompanhe seus respectivos status e movimentações')).toBeVisible()
@@ -124,7 +124,7 @@ describe('Consulta de Vouchers', () => {
   it('abre ações por teclado e navega ao destino do histórico sem cair no login', async () => {
     window.history.replaceState(null, '', '/vouchers')
     const user = userEvent.setup()
-    render(<App />)
+    render(<AppWithoutSessionGuard />)
     const trigger = await screen.findByRole('button', { name: 'Ações de VCH-8F2A91' })
     trigger.focus()
     await user.keyboard('{Enter}')

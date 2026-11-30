@@ -24,14 +24,14 @@ export async function createSatelliteApp(
 
 /** Inativa uma aplicação satélite. */
 export async function deactivateSatelliteApp(appId: string): Promise<SatelliteApp> {
-  const { data } = await api.patch<SatelliteApp>(`/api/v1/satellite/apps/${appId}/deactivate`)
+  const { data } = await api.patch<SatelliteApp>(`/api/v1/satellite/apps/${encodeURIComponent(appId)}/deactivate`)
   return data
 }
 
 /** Rotaciona o segredo — retorna o novo (exibido uma única vez). */
 export async function rotateSatelliteSecret(appId: string): Promise<RotateSecretResponse> {
   const { data } = await api.post<RotateSecretResponse>(
-    `/api/v1/satellite/apps/${appId}/rotate-secret`,
+    `/api/v1/satellite/apps/${encodeURIComponent(appId)}/rotate-secret`,
   )
   return data
 }

@@ -404,36 +404,36 @@ export async function saveCampaignDraft(
       id = readApiCampaign(data).id
       writeSavedCampaignId(id)
     } else {
-      await api.put(`/api/v1/campaigns/${id}`, details)
+      await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}`, details)
     }
 
     const perCustomer = draft.benefits.generationMode === 'batch'
       ? Number(draft.benefits.quantityPerCustomer)
       : Number(draft.benefits.limitPerCustomer)
     const firstRestriction = draft.rules.restrictions[0]
-    await api.put(`/api/v1/campaigns/${id}/items`, { items: campaignItemBody(draft, context.products) })
-    await api.put(`/api/v1/campaigns/${id}/quantities`, {
+    await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}/items`, { items: campaignItemBody(draft, context.products) })
+    await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}/quantities`, {
       totalVoucherLimit: Number(draft.benefits.maxVouchers),
       perCustomerVoucherLimit: perCustomer,
     })
-    await api.put(`/api/v1/campaigns/${id}/customer-groups`, { groupIds: [...groupIds] })
-    await api.put(`/api/v1/campaigns/${id}/audience`, { audienceType: 'AllCustomers' })
-    await api.put(`/api/v1/campaigns/${id}/voucher-validity`, {
+    await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}/customer-groups`, { groupIds: [...groupIds] })
+    await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}/audience`, { audienceType: 'AllCustomers' })
+    await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}/voucher-validity`, {
       type: 'Relative',
       amount: Number(draft.information.voucherDurationDays),
       unit: 'Days',
       cap: null,
       validUntil: null,
     })
-    await api.put(`/api/v1/campaigns/${id}/usage-restrictions`, {
+    await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}/usage-restrictions`, {
       minPurchaseAmount: firstRestriction ? optionalMoney(firstRestriction.minimum) : null,
       maxPurchaseAmount: firstRestriction ? optionalMoney(firstRestriction.maximum) : null,
       maxUsesPerVoucher: 1,
     })
     // Uso do voucher (US-034, GH-070): listas vazias = mesmo alvo da concessão e qualquer horário.
-    await api.put(`/api/v1/campaigns/${id}/redemption-targets`, { targets: redemptionTargetsBody(draft.redemption) })
-    await api.put(`/api/v1/campaigns/${id}/redemption-windows`, { windows: redemptionWindowsBody(draft.redemption) })
-    await api.put(`/api/v1/campaigns/${id}/conditions`, {
+    await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}/redemption-targets`, { targets: redemptionTargetsBody(draft.redemption) })
+    await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}/redemption-windows`, { windows: redemptionWindowsBody(draft.redemption) })
+    await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}/conditions`, {
       allowUseInSamePurchase: false,
       conditions: draft.rules.conditions
         .filter(condition => condition.type === 'purchase-total')
@@ -445,7 +445,7 @@ export async function saveCampaignDraft(
           productId: null,
         })),
     })
-    await api.put(`/api/v1/campaigns/${id}/scopes`, { scopes: scopeBody(draft.scope, context.stores) })
+    await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}/scopes`, { scopes: scopeBody(draft.scope, context.stores) })
   } catch (error) {
     throw toProblemError(error, genericSaveMessage)
   }
@@ -695,7 +695,7 @@ function decisionError(error: unknown): Error {
 export async function decideCampaign(id: string, action: CampaignAction, reason?: string): Promise<CampaignDetails> {
   try {
     const body = action === 'reject' ? { reason: reason?.trim() ? reason.trim() : null } : undefined
-    const { data } = await api.post<unknown>(`/api/v1/campaigns/${id}/${action}`, body)
+    const { data } = await api.post<unknown>(`/api/v1/campaigns/${encodeURIComponent(id)}/${action}`, body)
     return toCampaignDetails(data)
   } catch (error) {
     throw decisionError(error)
@@ -717,7 +717,7 @@ async function loadRedemptionTargetNames(targets: readonly ApiRedemptionTarget[]
 
 export async function fetchCampaignDetails(id: string): Promise<CampaignDetails | null> {
   try {
-    const { data } = await api.get<unknown>(`/api/v1/campaigns/${id}`)
+    const { data } = await api.get<unknown>(`/api/v1/campaigns/${encodeURIComponent(id)}`)
     const campaign = readDetail(data)
     const names = await loadRedemptionTargetNames(campaign.redemptionTargets)
     if (!campaign.networkId) return toCampaignDetails(data, [], names)
@@ -914,7 +914,7 @@ export function campaignToDraft(value: unknown): Omit<EditableCampaign, 'id' | '
 /** Campanha da API para o assistente; null quando não existe. */
 export async function fetchEditableCampaign(id: string): Promise<EditableCampaign | null> {
   try {
-    const { data } = await api.get<unknown>(`/api/v1/campaigns/${id}`)
+    const { data } = await api.get<unknown>(`/api/v1/campaigns/${encodeURIComponent(id)}`)
     const campaign = readApiCampaign(data)
     return {
       id: campaign.id,
@@ -942,7 +942,7 @@ const genericDuplicateMessage = 'Não foi possível duplicar a campanha. Tente n
 /** Cria outra campanha em rascunho com a configuração desta e devolve o id da cópia. */
 export async function duplicateCampaign(id: string, input: DuplicateCampaignInput): Promise<string> {
   try {
-    const { data } = await api.post<unknown>(`/api/v1/campaigns/${id}/duplicate`, {
+    const { data } = await api.post<unknown>(`/api/v1/campaigns/${encodeURIComponent(id)}/duplicate`, {
       name: input.name.trim() || null,
       startsAt: input.startsAt,
       endsAt: input.endsAt,

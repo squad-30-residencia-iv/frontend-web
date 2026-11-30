@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PageHeader } from './PageHeader'
-import { App } from '../../App'
+import { AppWithoutSessionGuard } from '../../test/routes'
 
 afterEach(() => { window.history.replaceState(null, '', '/'); vi.restoreAllMocks() })
 
@@ -62,7 +62,7 @@ describe('PageHeader global', () => {
     ['/auditoria', 'Auditoria', 'Auditoria'],
   ])('integra o caminho da rota %s às páginas internas', (path, title, current) => {
     window.history.replaceState(null, '', path)
-    render(<App />)
+    render(<AppWithoutSessionGuard />)
     expect(screen.getByRole('heading', { level: 1, name: title })).toBeVisible()
     const breadcrumb = screen.getByRole('navigation', { name: 'Caminho' })
     expect(within(breadcrumb).getByText(current)).toHaveAttribute('aria-current', 'page')
