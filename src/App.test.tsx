@@ -6,6 +6,19 @@ import { AuthProvider } from './contexts/AuthContext'
 import { generateMockJwt } from './mocks/jwtUtils'
 import { mockUsers } from './mocks/handlers/auth'
 import { TOKEN_KEY, USER_KEY } from './services/tokenStorage'
+import { server } from './mocks/server'
+import { signInForTest } from './test/session'
+
+/** Caminhos das chamadas à API de campanhas feitas durante o teste. */
+function recordCampaignRequests() {
+  const paths: string[] = []
+  const onRequest = ({ request }: { request: Request }) => {
+    const { pathname } = new URL(request.url)
+    if (pathname.startsWith('/api/v1/campaigns')) paths.push(pathname)
+  }
+  server.events.on('request:start', onRequest)
+  return { paths, stop: () => server.events.removeListener('request:start', onRequest) }
+}
 
 const analystUser = mockUsers['analista@portal.dev'].user
 const adminUser = mockUsers['admin@portal.dev'].user
@@ -108,5 +121,39 @@ describe('App - Rotas protegidas e Autenticação', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Aplicações Satélite' })).toBeVisible()
     })
+  })
+})
+
+describe('App - id da campanha na URL (US-039, F-03)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    signInForTest('analista@portal.dev')
+  })
+
+  it.each([
+    ['/campanhas/nao-e-guid', 'Detalhes da campanha'],
+    ['/campanhas/1/editar', 'Editar rascunho'],
+    ['/campanhas/..%2Fnetworks/editar', 'Editar rascunho'],
+  ])('%s mostra "Campanha não encontrada" sem chamar a API', async (path, title) => {
+    const requests = recordCampaignRequests()
+    window.history.pushState({}, '', path)
+
+    renderApp()
+
+    expect(await screen.findByRole('heading', { name: 'Campanha não encontrada' })).toBeVisible()
+    expect(screen.getByRole('heading', { level: 1, name: title })).toBeVisible()
+    requests.stop()
+    expect(requests.paths).toEqual([])
+  })
+
+  it('um Guid em /campanhas/:id carrega a campanha da API', async () => {
+    const requests = recordCampaignRequests()
+    window.history.pushState({}, '', '/campanhas/0199e3a0-0000-7000-8000-000000000111')
+
+    renderApp()
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Volta às Aulas' })).toBeVisible()
+    requests.stop()
+    expect(requests.paths).toContain('/api/v1/campaigns/0199e3a0-0000-7000-8000-000000000111')
   })
 })

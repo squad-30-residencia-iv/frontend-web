@@ -162,12 +162,12 @@ export function createRegistryItem(entity: RegistryEntity, values: RegistryFormV
  * A tela não envia `false`: inativar passa só por `deactivateRegistryItem`, com confirmação da cascata.
  */
 export function updateRegistryItem(entity: RegistryEntity, id: string, values: RegistryFormValues, isActive: boolean): Promise<void> {
-  return send(() => api.put(`${resourcePaths[entity]}/${id}`, updateBody(entity, values, isActive)))
+  return send(() => api.put(`${resourcePaths[entity]}/${encodeURIComponent(id)}`, updateBody(entity, values, isActive)))
 }
 
 /** Inativa o cadastro. Rede, região e categoria levam os filhos junto. */
 export function deactivateRegistryItem(entity: RegistryEntity, id: string): Promise<void> {
-  return send(() => api.delete(`${resourcePaths[entity]}/${id}`))
+  return send(() => api.delete(`${resourcePaths[entity]}/${encodeURIComponent(id)}`))
 }
 
 function readCreated(data: unknown, fallback: number): number {

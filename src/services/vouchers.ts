@@ -96,7 +96,7 @@ export async function fetchNetworkVouchers(networkId: string | null): Promise<re
 /** Histórico completo de um voucher. */
 export async function fetchVoucherHistory(voucherId: string): Promise<VoucherHistory | null> {
   try {
-    const { data } = await api.get<ApiPortalVoucherDetail>(`/api/v1/vouchers/${voucherId}`)
+    const { data } = await api.get<ApiPortalVoucherDetail>(`/api/v1/vouchers/${encodeURIComponent(voucherId)}`)
     return {
       voucher: mapVoucher(data.voucher),
       benefit: data.benefit,

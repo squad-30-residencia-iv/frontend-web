@@ -8,7 +8,7 @@
 
 - **Sprint:** Sprint 1
 - **Foco:** Com `VITE_USE_MOCK=false`, o portal autentica e mostra `profile.name`, lista campanhas, grava o rascunho (incluindo grupos do lote) e, no detalhe de um Guid, o analista submete e o gestor aprova ou reprova. A barra de uso é a parcela do limite já confirmada ou reservada. Com `networkId`, vouchers, histórico, relatórios e auditoria leem a API. Na criação, a validade do voucher é só em dias, o desconto é único, a vigência começa no horário atual (fim vazio) e o lote grava `PUT /customer-groups`. O administrador mantém cadastros, aplicações satélite e grupos de CPF. Pausar e encerrar campanhas de Guid usam a API.
-- **Última atualização:** 2026-11-30 (aviso do lote na revisão; US-036 fechada na memória; US-040 / issue #61: indicadores da listagem sem variação fictícia; issue #58, filtros do dashboard e gerenciamento).
+- **Última atualização:** 2026-11-30 (aviso do lote na revisão; US-036 fechada na memória; US-040 / issue #61: indicadores da listagem sem variação fictícia; issue #58, filtros do dashboard e gerenciamento; US-039 / issue #61: rota protegida fechada e id da campanha só como Guid; fatia 3 da fila da auditoria).
 
 O que o portal faz hoje:
 
@@ -25,6 +25,8 @@ O que o portal faz hoje:
 
 ## 🚧 Tarefas em Andamento
 
+- [x] US-039 / issue #61 (F-08 e F-03 da auditoria, fatia 3 da fila alinhada em 2026-11-30): `ProtectedRoute` com hooks no topo e fechada sem `AuthProvider`; `/campanhas/:id` e `/editar` só com Guid ("Campanha não encontrada" sem chamar a API); ids codificados nas URLs da API. Spec `completed/US-039-rota-protegida-e-id-da-campanha.md`.
+- [ ] Issue #61, o que ainda falta: o arquivo `tatus --short` (F-24, para depois). O F-16 entrou pela US-040 (#71), com o período seguindo a regra do #68.
 - [x] US-040 / issue #61 (F-16 da auditoria, fatia 4): os cards de resumo da listagem perderam as variações fictícias (`+4.8%`...). O período de 2024 segue a regra do PR #68 (oculto na sessão real). Spec `completed/US-040-indicadores-sem-variacao-ficticia.md`.
 - [ ] Depois do PR #68: apagar as regras `.campaign-change` do `CampaignManagementPage.css`, que ficaram sem uso (US-040).
 - [x] US-036: removidos os rádios Exigir todas / Basta uma e os campos `conditionMatch` / `restrictionMatch`. A API só avalia E. Spec `completed/US-036-remover-combinacao-ou.md`. Commit `ab74b82`.
@@ -63,6 +65,7 @@ O que o portal faz hoje:
 
 ## ✅ Últimas Entregas Concluídas
 
+- US-039 (issue #61, 2026-11-30): a `ProtectedRoute` não mostra a página sem `AuthProvider` nem sem sessão. O `App` separa a tabela de rotas (`resolveRoute`) da guarda. Campanha com id que não é Guid na URL mostra "Campanha não encontrada" (`CampaignNotFoundPage`) sem chamada à API. `encodeURIComponent` nos ids de campanhas, grupos, cadastros, aplicações, vouchers e auditoria. Os testes das páginas no modo de demonstração usam `src/test/routes.tsx` (as rotas sem a guarda); os que precisam de sessão usam `src/test/session.ts`.
 - US-040 (issue #61, 2026-11-30): os cards da listagem de campanhas mostram só a contagem real, sem as variações fixas. O filtro de período não muda aqui: segue a regra do #68.
 - Aviso do lote (2026-11-30): a revisão da campanha em lote diz que os vouchers são gerados no início da vigência. A validade em dias continua sendo o prazo de uso. Sem tela nova. O job é o da GH-079 no backend. `npm run verify`: 46 arquivos, 447 testes.
 - US-036 (2026-11-30): saíram os rádios Exigir todas / Basta uma e os campos `conditionMatch` / `restrictionMatch`. Entre as regras o conector continua **E**. Spec `completed/US-036-remover-combinacao-ou.md`. Commit `ab74b82`.
@@ -102,6 +105,8 @@ O que o portal faz hoje:
 
 ## ⚠️ Bloqueios & Decisões Recentes
 
+- Rota protegida fechada (US-039, 2026-11-30): no portal, toda página exceto o login passa pela `ProtectedRoute`, que não renderiza nada sem `AuthProvider` ou sem sessão. Teste de página que precisa do modo de demonstração (sem sessão) renderiza `AppWithoutSessionGuard` (`src/test/routes.tsx`); teste que passa pelo `App` precisa de `AuthProvider` e sessão (`signInForTest`, em `src/test/session.ts`). Não voltar ao fail-open.
+- Id da campanha na URL (US-039): só Guid. Os ids locais `1` a `5` existem só nos testes de componente da página de detalhes.
 - Com `VITE_USE_MOCK=false` e `VITE_API_BASE_URL`, o navegador chama a API direto. O CORS libera a origem do portal, não cada usuário. `http://127.0.0.1:5173` não é a mesma origem de `http://localhost:5173`.
 - Home, gerenciamento, o fim do assistente e o detalhe de um Guid leem ou gravam a API. Sem sessão, o assistente continua em `createCampaign`. Ids locais continuam em `getCampaignDetails`. Com rede, vouchers/relatórios/auditoria usam a API; sem rede autenticada, lista vazia; testes isolados sem `AuthProvider` usam o mock local.
 - Carregadores das páginas de acompanhamento: não criar `const resolveX = loadX ?? (() => …)` fora do efeito e colocá-lo nas deps — a identidade muda a cada render e cancela o fetch em loop (loading infinito). Resolver o loader **dentro** do `useEffect`, dependendo só de `loadX`, `networkId`/`user` e `attempt`.

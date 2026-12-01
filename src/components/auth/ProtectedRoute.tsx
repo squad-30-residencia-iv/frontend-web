@@ -1,5 +1,5 @@
 import { useContext, useEffect, type ReactNode } from 'react'
-import { AuthContext, useAuth } from '../../contexts/AuthContext'
+import { AuthContext } from '../../contexts/AuthContext'
 import { replaceRoute } from '../../navigation/replaceRoute'
 import type { UserRole } from '../../services/auth.types'
 
@@ -8,24 +8,25 @@ export interface ProtectedRouteProps {
   allowedRoles?: readonly UserRole[]
 }
 
+/**
+ * Página que exige sessão (US-039, F-08). Fechada por padrão: sem AuthProvider não há como saber quem é o usuário,
+ * então nada é mostrado. Os hooks ficam todos no topo, antes de qualquer retorno.
+ */
 export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
-  const authContext = useContext(AuthContext)
-  const { isAuthenticated, user, isLoading } = useAuth()
-
-  // Se renderizado fora de um AuthProvider (testes unitários isolados de outras telas), permite a renderização
-  if (authContext === undefined) {
-    return <>{children}</>
-  }
+  const auth = useContext(AuthContext)
+  const hasProvider = auth !== undefined
+  const isLoading = auth?.isLoading ?? false
+  const isAuthenticated = auth?.isAuthenticated ?? false
+  const user = auth?.user ?? null
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
+    if (hasProvider && !isLoading && !isAuthenticated) {
       const current = window.location.pathname + window.location.search
-      const fromParam = encodeURIComponent(current)
-      replaceRoute(`/login?from=${fromParam}`)
+      replaceRoute(`/login?from=${encodeURIComponent(current)}`)
     }
-  }, [isLoading, isAuthenticated])
+  }, [hasProvider, isLoading, isAuthenticated])
 
-  if (isLoading || !isAuthenticated || !user) {
+  if (!hasProvider || isLoading || !isAuthenticated || !user) {
     return null
   }
 

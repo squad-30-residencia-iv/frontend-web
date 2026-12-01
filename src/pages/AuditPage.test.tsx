@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { toast } from '@heroui/react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { AuditPage } from './AuditPage'
-import { App } from '../App'
+import { AppWithoutSessionGuard } from '../test/routes'
 import { FeedbackProvider } from '../components/ui/FeedbackProvider'
 import { auditRecords } from '../data/auditRepository'
 import * as auditExport from '../data/auditExport'
@@ -37,7 +37,7 @@ async function selectOption(user: ReturnType<typeof userEvent.setup>, label: Reg
 describe('Auditoria', () => {
   it('substitui a rota provisória, mantém sidebar ativa e renderiza cards e tabela', async () => {
     window.history.replaceState(null, '', '/auditoria')
-    render(<App />)
+    render(<AppWithoutSessionGuard />)
     expect(await screen.findByRole('table')).toBeVisible()
     expect(screen.getByRole('heading', { level: 1, name: 'Auditoria' })).toBeVisible()
     expect(within(screen.getByRole('navigation', { name: 'Caminho' })).getByText('Auditoria')).toHaveAttribute('aria-current', 'page')

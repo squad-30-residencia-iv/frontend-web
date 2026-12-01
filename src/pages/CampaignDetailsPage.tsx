@@ -29,6 +29,7 @@ import { useFeedback } from '../components/ui/useFeedback'
 import { getCampaignDetails, getCampaignMetrics, getCampaignTiming, type CampaignPhase } from '../data/campaignDetails'
 import { decideCampaign, fetchCampaignDetails, isCampaignGuid } from '../services/campaigns'
 import { navigate } from '../navigation/navigate'
+import { CampaignNotFoundPage } from './CampaignNotFoundPage'
 import { statusLabels, type CampaignStatus, type CampaignRole } from '../types/campaign'
 import {
   voucherStatusLabels,
@@ -418,10 +419,6 @@ export function CampaignDetailsPage({ campaignId, actorRole = currentUser.campai
     })
   }
 
-  function handleBackToCampaigns() {
-    navigate(campaignsPath)
-  }
-
   const breadcrumbs = [
     { label: 'Portal' },
     { label: 'Campanhas', href: campaignsPath },
@@ -447,14 +444,7 @@ export function CampaignDetailsPage({ campaignId, actorRole = currentUser.campai
   }
 
   if (!details) {
-    return <PortalLayout activeSection="campaigns">
-      <PageHeader title={title} breadcrumbs={breadcrumbs} />
-      <EmptyState
-        title="Campanha não encontrada"
-        description="Verifique o endereço ou volte para a listagem de campanhas."
-        action={<Button variant="secondary" onPress={handleBackToCampaigns}>Voltar para campanhas</Button>}
-      />
-    </PortalLayout>
+    return <CampaignNotFoundPage title={title} />
   }
 
   const actions = getCampaignActions(details.status, actorRole)

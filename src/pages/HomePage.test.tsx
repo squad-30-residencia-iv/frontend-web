@@ -10,6 +10,7 @@ import { networkCampaigns } from '../mocks/handlers/campaigns'
 import { TOKEN_KEY, USER_KEY } from '../services/tokenStorage'
 import type { HomeOverview } from '../types/home'
 import { HomePage } from './HomePage'
+import { AppWithoutSessionGuard } from '../test/routes'
 
 beforeAll(() => {
   vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn() })
@@ -137,7 +138,7 @@ describe('Home', () => {
 
   it('atualiza a URL ao clicar em Auditoria na Sidebar', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    render(<AppWithoutSessionGuard />)
     await screen.findByRole('heading', { level: 1, name: 'Olá, Lucas!' })
     await user.click(within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', { name: 'Auditoria' }))
     await waitFor(() => expect(window.location.pathname).toBe('/auditoria'))
@@ -149,7 +150,7 @@ describe('Home', () => {
   it('volta à Home pela Sidebar a partir de outra seção', async () => {
     window.history.replaceState(null, '', '/vouchers')
     const user = userEvent.setup()
-    render(<App />)
+    render(<AppWithoutSessionGuard />)
     expect(screen.getByRole('heading', { level: 1, name: 'Consulta de Vouchers' })).toBeVisible()
     await user.click(within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', { name: 'Visão geral' }))
     expect(window.location.pathname).toBe('/home')

@@ -71,7 +71,7 @@ export async function fetchAuditRecords(networkId: string | null): Promise<reado
 
 export async function fetchAuditRecord(operationId: string): Promise<AuditRecord | undefined> {
   try {
-    const { data } = await api.get<ApiAuditEntry>(`/api/v1/audit-entries/${operationId}`)
+    const { data } = await api.get<ApiAuditEntry>(`/api/v1/audit-entries/${encodeURIComponent(operationId)}`)
     return mapEntry(data, 0)
   } catch (error) {
     if (typeof error === 'object' && error !== null && 'response' in error) {
