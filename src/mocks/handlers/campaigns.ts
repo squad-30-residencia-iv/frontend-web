@@ -199,7 +199,8 @@ export const campaignHandlers = [
     return HttpResponse.json(toResponse(campaign, stored?.networkId ?? '0199e3a0-0000-7000-8000-000000000001', stored))
   }),
   http.get('*/api/v1/campaigns', ({ request }) => {
-    const networkId = new URL(request.url).searchParams.get('networkId')
+    const query = new URL(request.url).searchParams
+    const networkId = query.get('networkId')
     if (!networkId) {
       return HttpResponse.json(
         { status: 400, detail: 'A rede é obrigatória.', code: 'VALIDATION_ERROR' },
@@ -211,11 +212,16 @@ export const campaignHandlers = [
       ...networkCampaigns,
       ...createdCampaigns.filter(campaign => campaign.networkId === networkId),
     ]
-    return HttpResponse.json(visible.map(campaign => toResponse(
+    const status = query.get('status')
+    const filtered = visible.map(campaign => toResponse(
       campaign,
       networkId,
       'networkId' in campaign && typeof campaign.networkId === 'string' ? campaign as StoredCampaign : {},
-    )))
+    )).filter(campaign => !status || campaign.status === status)
+    const page = Number(query.get('page'))
+    const pageSize = Number(query.get('pageSize'))
+    const items = page > 0 && pageSize > 0 ? filtered.slice((page - 1) * pageSize, page * pageSize) : filtered
+    return HttpResponse.json(items, { headers: { 'X-Total-Count': String(filtered.length) } })
   }),
   http.post('*/api/v1/campaigns', async ({ request }) => {
     const body: unknown = await request.json()

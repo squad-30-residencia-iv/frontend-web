@@ -1,5 +1,13 @@
 # Relatórios e indicadores — /relatorios
 
+## Filtros compartilhados — issue #58 (2026-11-29)
+
+ReportFiltersForm agora compõe FilterBar, compartilhando superfície, alinhamento dos campos, botões aplicar/limpar e chips com Home e gerenciamento. Regras, catálogo, cascata, draft/applied, URL, consulta e exportação de Relatórios permanecem próprios desta tela. Opções all são deduplicadas; campos e remoção de chips também ficam desabilitados durante carregamento. A lista de campos continua limitada a `supportedFilters` quando o catálogo da API informa isso.
+
+A folha ReportFiltersForm.css foi absorvida pelo CSS de FilterBar. O componente compartilhado recebe campos via children e callbacks; não conhece endpoints nem filtros de domínio. Spec: `docs/specs/completed/US-033-filtros-dashboard-issue58.md`.
+
+Validação da issue #58: `npm run verify` aprovado (419 testes, 43 arquivos) e `npm run build` aprovado. Revisão visual manual pendente.
+
 ## Integração e escopo
 
 A sessão com rede consulta GET /api/v1/reports/catalog?networkId= e GET /api/v1/reports/overview. O cliente Axios compartilhado anexa o JWT e mantém o tratamento existente de 401. Administrador sem rede vê Rede não definida, com estrutura zerada e sem requisições ou dados locais substituindo a API.

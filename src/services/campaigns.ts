@@ -224,12 +224,41 @@ export function toHomeOverview(campaigns: readonly ApiCampaign[]): HomeOverview 
 }
 
 /** Lista da rede. Sem rede, devolve vazio e não chama a API. */
-export async function fetchNetworkCampaigns(networkId: string | null): Promise<ApiCampaign[]> {
+export async function fetchNetworkCampaigns(networkId: string | null, signal?: AbortSignal): Promise<ApiCampaign[]> {
   if (!networkId) return []
 
-  const { data } = await api.get<unknown>('/api/v1/campaigns', { params: { networkId } })
+  const { data } = await api.get<unknown>('/api/v1/campaigns', { params: { networkId }, signal, timeout: 15000 })
   if (!Array.isArray(data)) throw new Error('Resposta inesperada do servidor.')
   return data.map(readApiCampaign)
+}
+
+export interface CampaignListQuery {
+  status?: CampaignStatus | 'all'
+  page: number
+  pageSize: number
+}
+
+export interface CampaignPage {
+  items: ApiCampaign[]
+  /** null indica backend antigo ou cabeçalho não exposto pelo CORS. */
+  total: number | null
+}
+
+/** Paginação opcional confirmada no contrato GH-071; não envia campos apenas locais. */
+export async function fetchCampaignPage(networkId: string, query: CampaignListQuery, signal?: AbortSignal): Promise<CampaignPage> {
+  if (!Number.isInteger(query.page) || query.page < 1 || !Number.isInteger(query.pageSize) || query.pageSize < 1 || query.pageSize > 100) {
+    throw new Error('Paginação inválida.')
+  }
+  const apiStatus = Object.entries(statusByApiName).find(([, status]) => status === query.status)?.[0]
+  if (query.status && query.status !== 'all' && !apiStatus) throw new Error('Status inválido.')
+  if (!networkId) throw new Error('A rede é obrigatória.')
+  const params = { networkId, page: query.page, pageSize: query.pageSize, ...(apiStatus ? { status: apiStatus } : {}) }
+  const { data, headers } = await api.get<unknown>('/api/v1/campaigns', { params, signal, timeout: 15000 })
+  if (!Array.isArray(data)) throw new Error('Resposta inesperada do servidor.')
+  const rawTotal = headers['x-total-count']
+  const total = rawTotal === undefined || rawTotal === null || rawTotal === '' ? null : Number(rawTotal)
+  if (total !== null && (!Number.isSafeInteger(total) || total < 0)) throw new Error('Total de campanhas inválido.')
+  return { items: data.map(readApiCampaign), total }
 }
 
 export async function loadHomeFromSession(networkId: string | null): Promise<HomeOverview> {
