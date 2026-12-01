@@ -48,9 +48,13 @@ describe('Grupos de clientes', () => {
     await user.click(screen.getByRole('button', { name: 'Cadastrar' }))
     expect(await screen.findByText('Clientes ouro')).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'CPFs' }))
-    await user.type(screen.getByRole('textbox', { name: 'Lista' }), '529.982.247-25\n111.444.777-35\n52998224725')
+    await user.type(screen.getByRole('textbox', { name: 'Nova lista' }), '529.982.247-25\n111.444.777-35\n52998224725')
     await user.click(screen.getByRole('button', { name: 'Salvar lista' }))
     expect(await screen.findByText(/2 CPFs/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'CPFs' }))
+    expect(await screen.findByRole('list', { name: 'CPFs gravados' })).toHaveTextContent('***.982.247-**')
+    expect(screen.getByRole('list', { name: 'CPFs gravados' })).toHaveTextContent('***.444.777-**')
+    expect(screen.getByRole('textbox', { name: 'Nova lista' })).toHaveValue('')
   })
 
   it('reativa um grupo inativo', async () => {

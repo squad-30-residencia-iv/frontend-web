@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { App } from '../App'
+import { AppWithoutSessionGuard } from '../test/routes'
 import { formatCount } from '../components/reports/reportFormatters'
 import { defaultReportFilters } from '../data/reportFilters'
 import { buildReport, reportCatalog } from '../data/reports'
@@ -45,7 +45,7 @@ const kpis = () => screen.getByRole('region', { name: 'Indicadores de vouchers' 
 describe('Relatórios e indicadores', () => {
   it('renderiza a rota com cabeçalho, sidebar ativa e sem o estado "Em construção"', async () => {
     window.history.replaceState(null, '', '/relatorios')
-    render(<App />)
+    render(<AppWithoutSessionGuard />)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Exportar CSV' })).toBeEnabled())
     expect(screen.getByRole('heading', { level: 1, name: 'Relatórios e indicadores' })).toBeVisible()
     expect(within(screen.getByRole('navigation', { name: 'Caminho' })).getByText('Relatórios')).toHaveAttribute('aria-current', 'page')

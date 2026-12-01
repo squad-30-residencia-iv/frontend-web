@@ -13,6 +13,7 @@ import { TOKEN_KEY, USER_KEY } from '../services/tokenStorage'
 import { clearToasts } from '../test/clearToasts'
 import { http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
+import { AppWithoutSessionGuard } from '../test/routes'
 
 beforeAll(() => {
   vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn() })
@@ -22,7 +23,7 @@ beforeEach(() => { localStorage.clear(); window.history.replaceState(null, '', '
 afterEach(async () => { await clearToasts(); vi.restoreAllMocks(); window.history.replaceState(null, '', '/') })
 afterAll(() => vi.unstubAllGlobals())
 function setup() {
-  render(<><App /><FeedbackProvider /></>)
+  render(<><AppWithoutSessionGuard /><FeedbackProvider /></>)
   return userEvent.setup()
 }
 
@@ -641,7 +642,7 @@ describe('Onde a campanha vale', () => {
       },
     }))
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    render(<><App /><FeedbackProvider /></>)
+    render(<><AppWithoutSessionGuard /><FeedbackProvider /></>)
     try {
       await user.click(screen.getByRole('button', { name: 'Continuar' }))
       act(() => { vi.setSystemTime(new Date(2026, 10, 30, 10, 2, 0)) })

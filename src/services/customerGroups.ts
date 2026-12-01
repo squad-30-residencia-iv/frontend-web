@@ -50,9 +50,19 @@ export async function createCustomerGroup(networkId: string, name: string): Prom
   }
 }
 
+export async function fetchCustomerGroupMembers(id: string): Promise<string[]> {
+  try {
+    const { data } = await api.get<unknown>(`/api/v1/customer-groups/${id}/members`)
+    if (!isRecord(data) || !Array.isArray(data.documents)) return []
+    return data.documents.filter((item): item is string => typeof item === 'string')
+  } catch (error) {
+    throw toProblemError(error, loadMessage)
+  }
+}
+
 export async function replaceCustomerGroupMembers(id: string, documents: string[]): Promise<CustomerGroup> {
   try {
-    const { data } = await api.put<unknown>(`/api/v1/customer-groups/${id}/members`, { documents })
+    const { data } = await api.put<unknown>(`/api/v1/customer-groups/${encodeURIComponent(id)}/members`, { documents })
     const group = readGroup(data)
     if (!group) throw new Error(saveMessage)
     return group
@@ -63,7 +73,7 @@ export async function replaceCustomerGroupMembers(id: string, documents: string[
 
 export async function activateCustomerGroup(id: string, name: string): Promise<CustomerGroup> {
   try {
-    const { data } = await api.put<unknown>(`/api/v1/customer-groups/${id}`, { name, isActive: true })
+    const { data } = await api.put<unknown>(`/api/v1/customer-groups/${encodeURIComponent(id)}`, { name, isActive: true })
     const group = readGroup(data)
     if (!group) throw new Error(saveMessage)
     return group
@@ -74,7 +84,7 @@ export async function activateCustomerGroup(id: string, name: string): Promise<C
 
 export async function inactivateCustomerGroup(id: string): Promise<void> {
   try {
-    await api.delete(`/api/v1/customer-groups/${id}`)
+    await api.delete(`/api/v1/customer-groups/${encodeURIComponent(id)}`)
   } catch (error) {
     throw toProblemError(error, saveMessage)
   }

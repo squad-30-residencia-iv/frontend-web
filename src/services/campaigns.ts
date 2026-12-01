@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { api } from './api'
-import { problemMessage, toProblemError } from './problemDetails'
+import { ApiProblemError, problemMessage, toProblemError } from './problemDetails'
 import { newCampaignBenefits, parseDiscount, parseProductCodes } from '../data/campaignBenefits'
 import { writeSavedCampaignId } from '../data/campaignDraft'
 import { newCampaignRules } from '../data/campaignRules'
@@ -224,12 +224,41 @@ export function toHomeOverview(campaigns: readonly ApiCampaign[]): HomeOverview 
 }
 
 /** Lista da rede. Sem rede, devolve vazio e não chama a API. */
-export async function fetchNetworkCampaigns(networkId: string | null): Promise<ApiCampaign[]> {
+export async function fetchNetworkCampaigns(networkId: string | null, signal?: AbortSignal): Promise<ApiCampaign[]> {
   if (!networkId) return []
 
-  const { data } = await api.get<unknown>('/api/v1/campaigns', { params: { networkId } })
+  const { data } = await api.get<unknown>('/api/v1/campaigns', { params: { networkId }, signal, timeout: 15000 })
   if (!Array.isArray(data)) throw new Error('Resposta inesperada do servidor.')
   return data.map(readApiCampaign)
+}
+
+export interface CampaignListQuery {
+  status?: CampaignStatus | 'all'
+  page: number
+  pageSize: number
+}
+
+export interface CampaignPage {
+  items: ApiCampaign[]
+  /** null indica backend antigo ou cabeçalho não exposto pelo CORS. */
+  total: number | null
+}
+
+/** Paginação opcional confirmada no contrato GH-071; não envia campos apenas locais. */
+export async function fetchCampaignPage(networkId: string, query: CampaignListQuery, signal?: AbortSignal): Promise<CampaignPage> {
+  if (!Number.isInteger(query.page) || query.page < 1 || !Number.isInteger(query.pageSize) || query.pageSize < 1 || query.pageSize > 100) {
+    throw new Error('Paginação inválida.')
+  }
+  const apiStatus = Object.entries(statusByApiName).find(([, status]) => status === query.status)?.[0]
+  if (query.status && query.status !== 'all' && !apiStatus) throw new Error('Status inválido.')
+  if (!networkId) throw new Error('A rede é obrigatória.')
+  const params = { networkId, page: query.page, pageSize: query.pageSize, ...(apiStatus ? { status: apiStatus } : {}) }
+  const { data, headers } = await api.get<unknown>('/api/v1/campaigns', { params, signal, timeout: 15000 })
+  if (!Array.isArray(data)) throw new Error('Resposta inesperada do servidor.')
+  const rawTotal = headers['x-total-count']
+  const total = rawTotal === undefined || rawTotal === null || rawTotal === '' ? null : Number(rawTotal)
+  if (total !== null && (!Number.isSafeInteger(total) || total < 0)) throw new Error('Total de campanhas inválido.')
+  return { items: data.map(readApiCampaign), total }
 }
 
 export async function loadHomeFromSession(networkId: string | null): Promise<HomeOverview> {
@@ -238,6 +267,17 @@ export async function loadHomeFromSession(networkId: string | null): Promise<Hom
 
 const guidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const genericSaveMessage = 'Não foi possível registrar a campanha. Seus dados continuam nesta tela; tente novamente.'
+
+/** Complemento da mensagem quando a campanha já existe na API e a gravação parou numa etapa (US-041, F-07). */
+export function partialSaveNote(step: string) {
+  return `O rascunho já está na lista de campanhas, mas a gravação parou em "${step}" e não foi concluída. `
+    + 'Seus dados continuam nesta tela: salve de novo para completar.'
+}
+
+function partialSaveError(problem: Error, step: string): Error {
+  const message = `${problem.message} ${partialSaveNote(step)}`
+  return problem instanceof ApiProblemError ? new ApiProblemError(message, problem.codes) : new Error(message)
+}
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
 export function isCampaignGuid(value: string) {
@@ -389,6 +429,10 @@ export async function saveCampaignDraft(
   if (blocker) throw new Error(blocker)
 
   let id = existingId
+  // A gravação é uma sequência de chamadas, sem endpoint único (US-041, F-07): se uma falha depois de a campanha existir,
+  // a mensagem diz em que etapa do assistente parou e que salvar de novo completa (o id já fica guardado).
+  let campaignExists = Boolean(existingId)
+  let step = 'Informações'
   try {
     const details = {
       name: draft.information.name.trim(),
@@ -400,37 +444,44 @@ export async function saveCampaignDraft(
       const { data } = await api.post<unknown>('/api/v1/campaigns', { networkId, ...details })
       id = readApiCampaign(data).id
       writeSavedCampaignId(id)
+      campaignExists = true
     } else {
-      await api.put(`/api/v1/campaigns/${id}`, details)
+      await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}`, details)
     }
 
     const perCustomer = draft.benefits.generationMode === 'batch'
       ? Number(draft.benefits.quantityPerCustomer)
       : Number(draft.benefits.limitPerCustomer)
     const firstRestriction = draft.rules.restrictions[0]
-    await api.put(`/api/v1/campaigns/${id}/items`, { items: campaignItemBody(draft, context.products) })
-    await api.put(`/api/v1/campaigns/${id}/quantities`, {
+    step = 'Alvos e benefícios'
+    await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}/items`, { items: campaignItemBody(draft, context.products) })
+    await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}/quantities`, {
       totalVoucherLimit: Number(draft.benefits.maxVouchers),
       perCustomerVoucherLimit: perCustomer,
     })
-    await api.put(`/api/v1/campaigns/${id}/customer-groups`, { groupIds: [...groupIds] })
-    await api.put(`/api/v1/campaigns/${id}/audience`, { audienceType: 'AllCustomers' })
-    await api.put(`/api/v1/campaigns/${id}/voucher-validity`, {
+    await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}/customer-groups`, { groupIds: [...groupIds] })
+    step = 'Regras e público'
+    await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}/audience`, { audienceType: 'AllCustomers' })
+    step = 'Informações'
+    await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}/voucher-validity`, {
       type: 'Relative',
       amount: Number(draft.information.voucherDurationDays),
       unit: 'Days',
       cap: null,
       validUntil: null,
     })
-    await api.put(`/api/v1/campaigns/${id}/usage-restrictions`, {
+    step = 'Regras e público'
+    await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}/usage-restrictions`, {
       minPurchaseAmount: firstRestriction ? optionalMoney(firstRestriction.minimum) : null,
       maxPurchaseAmount: firstRestriction ? optionalMoney(firstRestriction.maximum) : null,
       maxUsesPerVoucher: 1,
     })
     // Uso do voucher (US-034, GH-070): listas vazias = mesmo alvo da concessão e qualquer horário.
-    await api.put(`/api/v1/campaigns/${id}/redemption-targets`, { targets: redemptionTargetsBody(draft.redemption) })
-    await api.put(`/api/v1/campaigns/${id}/redemption-windows`, { windows: redemptionWindowsBody(draft.redemption) })
-    await api.put(`/api/v1/campaigns/${id}/conditions`, {
+    step = 'Uso do voucher'
+    await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}/redemption-targets`, { targets: redemptionTargetsBody(draft.redemption) })
+    await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}/redemption-windows`, { windows: redemptionWindowsBody(draft.redemption) })
+    step = 'Regras e público'
+    await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}/conditions`, {
       allowUseInSamePurchase: false,
       conditions: draft.rules.conditions
         .filter(condition => condition.type === 'purchase-total')
@@ -442,9 +493,11 @@ export async function saveCampaignDraft(
           productId: null,
         })),
     })
-    await api.put(`/api/v1/campaigns/${id}/scopes`, { scopes: scopeBody(draft.scope, context.stores) })
+    step = 'Onde vale'
+    await api.put(`/api/v1/campaigns/${encodeURIComponent(id)}/scopes`, { scopes: scopeBody(draft.scope, context.stores) })
   } catch (error) {
-    throw toProblemError(error, genericSaveMessage)
+    const problem = toProblemError(error, genericSaveMessage)
+    throw campaignExists ? partialSaveError(problem, step) : problem
   }
 
   return { id, notices: campaignPersistNotices(draft) }
@@ -692,7 +745,7 @@ function decisionError(error: unknown): Error {
 export async function decideCampaign(id: string, action: CampaignAction, reason?: string): Promise<CampaignDetails> {
   try {
     const body = action === 'reject' ? { reason: reason?.trim() ? reason.trim() : null } : undefined
-    const { data } = await api.post<unknown>(`/api/v1/campaigns/${id}/${action}`, body)
+    const { data } = await api.post<unknown>(`/api/v1/campaigns/${encodeURIComponent(id)}/${action}`, body)
     return toCampaignDetails(data)
   } catch (error) {
     throw decisionError(error)
@@ -714,7 +767,7 @@ async function loadRedemptionTargetNames(targets: readonly ApiRedemptionTarget[]
 
 export async function fetchCampaignDetails(id: string): Promise<CampaignDetails | null> {
   try {
-    const { data } = await api.get<unknown>(`/api/v1/campaigns/${id}`)
+    const { data } = await api.get<unknown>(`/api/v1/campaigns/${encodeURIComponent(id)}`)
     const campaign = readDetail(data)
     const names = await loadRedemptionTargetNames(campaign.redemptionTargets)
     if (!campaign.networkId) return toCampaignDetails(data, [], names)
@@ -911,7 +964,7 @@ export function campaignToDraft(value: unknown): Omit<EditableCampaign, 'id' | '
 /** Campanha da API para o assistente; null quando não existe. */
 export async function fetchEditableCampaign(id: string): Promise<EditableCampaign | null> {
   try {
-    const { data } = await api.get<unknown>(`/api/v1/campaigns/${id}`)
+    const { data } = await api.get<unknown>(`/api/v1/campaigns/${encodeURIComponent(id)}`)
     const campaign = readApiCampaign(data)
     return {
       id: campaign.id,
@@ -939,7 +992,7 @@ const genericDuplicateMessage = 'Não foi possível duplicar a campanha. Tente n
 /** Cria outra campanha em rascunho com a configuração desta e devolve o id da cópia. */
 export async function duplicateCampaign(id: string, input: DuplicateCampaignInput): Promise<string> {
   try {
-    const { data } = await api.post<unknown>(`/api/v1/campaigns/${id}/duplicate`, {
+    const { data } = await api.post<unknown>(`/api/v1/campaigns/${encodeURIComponent(id)}/duplicate`, {
       name: input.name.trim() || null,
       startsAt: input.startsAt,
       endsAt: input.endsAt,

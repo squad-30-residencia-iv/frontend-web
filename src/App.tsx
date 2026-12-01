@@ -1,10 +1,11 @@
-import { useSyncExternalStore } from 'react'
+import { useSyncExternalStore, type ReactElement } from 'react'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { ApplicationsPage } from './pages/ApplicationsPage'
 import { AuditOperationDetailsPage } from './pages/AuditOperationDetailsPage'
 import { AuditPage } from './pages/AuditPage'
 import { CampaignDetailsPage } from './pages/CampaignDetailsPage'
 import { CampaignManagementPage } from './pages/CampaignManagementPage'
+import { CampaignNotFoundPage } from './pages/CampaignNotFoundPage'
 import { CreateCampaignPage } from './pages/CreateCampaignPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
@@ -17,6 +18,8 @@ import { useAuth } from './contexts/AuthContext'
 import { sessionCampaignRole } from './data/campaignWorkflow'
 import { applicationsPath, customerGroupsPath, registryPath } from './components/layout/navigation'
 import { CustomerGroupsPage } from './pages/CustomerGroupsPage'
+import { isCampaignGuid } from './services/campaigns'
+import type { UserRole } from './services/auth.types'
 
 const campaignDetailsPattern = /^\/campanhas\/([^/]+)$/
 const campaignEditPattern = /^\/campanhas\/([^/]+)\/editar$/
@@ -40,133 +43,79 @@ function getPathname() {
   return window.location.pathname.replace(/\/$/, '')
 }
 
+/** Caminho atual da barra de endereço, sem a barra final; atualiza com navigate e com o Voltar do navegador. */
+export function usePathname() {
+  return useSyncExternalStore(subscribeToPathname, getPathname)
+}
+
 function CampaignDetailsRoute({ campaignId }: { campaignId: string }) {
   const { user } = useAuth()
   return <CampaignDetailsPage campaignId={campaignId} actorRole={user ? sessionCampaignRole(user.role) : undefined} />
 }
 
-export function App() {
-  const pathname = useSyncExternalStore(subscribeToPathname, getPathname)
+export interface ResolvedRoute {
+  element: ReactElement
+  /** Página aberta sem sessão (o login). As demais passam pela ProtectedRoute. */
+  isPublic?: boolean
+  allowedRoles?: readonly UserRole[]
+}
 
-  if (pathname === applicationsPath) {
-    return (
-      <ProtectedRoute allowedRoles={['administrador']}>
-        <ApplicationsPage />
-      </ProtectedRoute>
-    )
-  }
-
-  if (pathname === '/auditoria') {
-    return (
-      <ProtectedRoute>
-        <AuditPage />
-      </ProtectedRoute>
-    )
-  }
+/**
+ * Tabela de rotas do portal: a página de cada caminho, sem a guarda de sessão. O App aplica a ProtectedRoute
+ * (US-039, F-08); os testes de página no modo de demonstração usam a tabela direto (src/test/routes.tsx).
+ */
+export function resolveRoute(pathname: string): ResolvedRoute {
+  if (pathname === applicationsPath) return { element: <ApplicationsPage />, allowedRoles: ['administrador'] }
+  if (pathname === '/auditoria') return { element: <AuditPage /> }
 
   const auditOperationMatch = /^\/auditoria\/([^/]+)$/.exec(pathname)
   if (auditOperationMatch) {
-    return (
-      <ProtectedRoute>
-        <AuditOperationDetailsPage
-          key={auditOperationMatch[1]}
-          operationId={safeDecode(auditOperationMatch[1])}
-        />
-      </ProtectedRoute>
-    )
+    return {
+      element: <AuditOperationDetailsPage key={auditOperationMatch[1]} operationId={safeDecode(auditOperationMatch[1])} />,
+    }
   }
 
-  if (pathname === '/vouchers') {
-    return (
-      <ProtectedRoute>
-        <VoucherLookupPage />
-      </ProtectedRoute>
-    )
-  }
+  if (pathname === '/vouchers') return { element: <VoucherLookupPage /> }
 
-    const voucherHistoryMatch = /^\/vouchers\/([^/]+)\/historico$/.exec(pathname)
+  const voucherHistoryMatch = /^\/vouchers\/([^/]+)\/historico$/.exec(pathname)
   if (voucherHistoryMatch) {
-    return (
-      <ProtectedRoute>
-        <VoucherHistoryPage key={voucherHistoryMatch[1]} voucherId={safeDecode(voucherHistoryMatch[1])} />
-      </ProtectedRoute>
-    )
+    return { element: <VoucherHistoryPage key={voucherHistoryMatch[1]} voucherId={safeDecode(voucherHistoryMatch[1])} /> }
   }
 
-  if (pathname === '/home') {
-    return (
-      <ProtectedRoute>
-        <HomePage />
-      </ProtectedRoute>
-    )
-  }
-
-  if (pathname === '/relatorios') {
-    return (
-      <ProtectedRoute>
-        <ReportsPage />
-      </ProtectedRoute>
-    )
-  }
-
+  if (pathname === '/home') return { element: <HomePage /> }
+  if (pathname === '/relatorios') return { element: <ReportsPage /> }
   // A tela mostra "Acesso restrito" a quem não é administrador, dentro do layout do portal.
-  if (pathname === customerGroupsPath) {
-    return (
-      <ProtectedRoute>
-        <CustomerGroupsPage />
-      </ProtectedRoute>
-    )
-  }
+  if (pathname === customerGroupsPath) return { element: <CustomerGroupsPage /> }
+  if (pathname === registryPath) return { element: <RegistryPage /> }
+  if (pathname === '/campanhas/nova') return { element: <CreateCampaignPage /> }
+  if (pathname === '/campanhas') return { element: <CampaignManagementPage /> }
 
-  if (pathname === registryPath) {
-    return (
-      <ProtectedRoute>
-        <RegistryPage />
-      </ProtectedRoute>
-    )
-  }
-
-  if (pathname === '/campanhas/nova') {
-    return (
-      <ProtectedRoute>
-        <CreateCampaignPage />
-      </ProtectedRoute>
-    )
-  }
-
-  if (pathname === '/campanhas') {
-    return (
-      <ProtectedRoute>
-        <CampaignManagementPage />
-      </ProtectedRoute>
-    )
-  }
-
+  // O id da campanha na URL só vale como Guid (US-039, F-03): outro segmento é "não encontrada", sem chamar a API.
   const campaignEditMatch = campaignEditPattern.exec(pathname)
   if (campaignEditMatch) {
-    return (
-      <ProtectedRoute>
-        <CreateCampaignPage key={campaignEditMatch[1]} campaignId={safeDecode(campaignEditMatch[1])} />
-      </ProtectedRoute>
-    )
+    const campaignId = safeDecode(campaignEditMatch[1])
+    return {
+      element: isCampaignGuid(campaignId)
+        ? <CreateCampaignPage key={campaignId} campaignId={campaignId} />
+        : <CampaignNotFoundPage title="Editar rascunho" />,
+    }
   }
 
   const campaignDetailsMatch = campaignDetailsPattern.exec(pathname)
   if (campaignDetailsMatch) {
-    return (
-      <ProtectedRoute>
-        <CampaignDetailsRoute campaignId={safeDecode(campaignDetailsMatch[1])} />
-      </ProtectedRoute>
-    )
+    const campaignId = safeDecode(campaignDetailsMatch[1])
+    return { element: isCampaignGuid(campaignId) ? <CampaignDetailsRoute campaignId={campaignId} /> : <CampaignNotFoundPage /> }
   }
 
-  if (pathname in placeholderRoutes) {
-    return (
-      <ProtectedRoute>
-        <SectionPlaceholderPage section={placeholderRoutes[pathname]} />
-      </ProtectedRoute>
-    )
-  }
+  if (pathname in placeholderRoutes) return { element: <SectionPlaceholderPage section={placeholderRoutes[pathname]} /> }
 
-  return <LoginPage />
+  return { element: <LoginPage />, isPublic: true }
+}
+
+export function App() {
+  const route = resolveRoute(usePathname())
+
+  if (route.isPublic) return route.element
+
+  return <ProtectedRoute allowedRoles={route.allowedRoles}>{route.element}</ProtectedRoute>
 }

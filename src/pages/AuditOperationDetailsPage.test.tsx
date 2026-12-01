@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { toast } from '@heroui/react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { App } from '../App'
+import { AppWithoutSessionGuard } from '../test/routes'
 import { FeedbackProvider } from '../components/ui/FeedbackProvider'
 import { AuditOperationDetailsPage } from './AuditOperationDetailsPage'
 import { auditRecords, loadAuditRecord } from '../data/auditRepository'
@@ -18,7 +18,7 @@ afterAll(() => vi.unstubAllGlobals())
 
 async function setup(id = 'audit-1') {
   window.history.replaceState(null, '', `/auditoria/${id}`)
-  render(<><App /><FeedbackProvider /></>)
+  render(<><AppWithoutSessionGuard /><FeedbackProvider /></>)
   await screen.findByRole('table', { name: 'Alterações realizadas na operação' })
   return userEvent.setup()
 }
@@ -34,7 +34,7 @@ async function openRow(user: ReturnType<typeof userEvent.setup>, code: string) {
 describe('Detalhes da operação', () => {
   it('navega pelos três pontos por teclado para o evento correspondente', async () => {
     window.history.replaceState(null, '', '/auditoria')
-    render(<App />)
+    render(<AppWithoutSessionGuard />)
     await screen.findByRole('table')
     const user = userEvent.setup()
     await openRow(user, 'AUD-0002')
@@ -94,7 +94,7 @@ describe('Detalhes da operação', () => {
 
   it('volta preservando filtros aplicados, campos ainda não aplicados e página', async () => {
     window.history.replaceState(null, '', '/auditoria')
-    render(<App />)
+    render(<AppWithoutSessionGuard />)
     await screen.findByRole('table')
     const user = userEvent.setup()
     const input = screen.getByRole('textbox', { name: 'Buscar por campanha, código ou responsável' })
@@ -121,7 +121,7 @@ describe('Detalhes da operação', () => {
 
   it('preserva a página usando o Voltar nativo do navegador', async () => {
     window.history.replaceState(null, '', '/auditoria')
-    render(<App />)
+    render(<AppWithoutSessionGuard />)
     await screen.findByRole('table')
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Página 2' }))
@@ -154,7 +154,7 @@ describe('Detalhes da operação', () => {
 
   it.each(['inexistente', '%E0%A4%A'])('trata ID %s sem cair no login e permite voltar', async id => {
     window.history.replaceState(null, '', `/auditoria/${id}`)
-    render(<App />)
+    render(<AppWithoutSessionGuard />)
     expect(await screen.findByRole('heading', { name: 'Operação não encontrada' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'Exportar evento' })).toBeDisabled()
     await userEvent.setup().click(screen.getByRole('button', { name: 'Voltar para auditoria' }))

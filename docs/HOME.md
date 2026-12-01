@@ -1,5 +1,19 @@
 # Home (Visão Geral) com Sidebar Global — entrega
 
+## Estado atual — filtros da issue #58 (2026-11-29)
+
+A Home preserva HomeGreeting (sem PageHeader), banner e cards. O filtro por categoria usa Select/HeroUI dentro de FilterBar, no mesmo padrão visual de Campanhas/Relatórios. Valores em edição são aplicados por Aplicar filtros; Limpar filtros ou remover o chip restaura todas as categorias. Sem categorias no overview, o seletor fica desabilitado e não inventa opções.
+
+Categorias continuam locais ao overview; o adaptador real atualmente retorna categories vazio. Não adicionar parâmetro category ao GET de campanhas. A rede continua vindo da sessão via loadHomeFromSession/fetchNetworkCampaigns; não há seletor de rede nem paginação de cards na Home. Loading/erro mantêm o bloco de filtros montado, e a saudação não muda.
+
+Spec: `docs/specs/completed/US-033-filtros-dashboard-issue58.md`. A folha CategoryFilter.css foi absorvida pelo CSS compartilhado (não há mais pílulas com estilo próprio).
+
+Validação da US-033: `npm run verify` aprovado (419 testes, 43 arquivos) e `npm run build` aprovado. Revisão visual manual pendente.
+
+---
+
+Entrega anterior (registro histórico):
+
 Spec: `docs/specs/in-progress/US-012-home-sidebar.md`. Branch: `feat/03-pagina_home`.
 
 ## Padrão encontrado

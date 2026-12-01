@@ -1,6 +1,6 @@
 # 🧠 Estado Atual do Frontend (Project State)
 
-> Atualizado em 2026-11-30 (issues #60 e #59 na staging; antes, issue #57, Relatórios). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
+> Atualizado em 2026-11-30 (issues #60 e #59 na staging; issue #58, filtros do dashboard; antes, issue #57, Relatórios). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
 
 ---
 
@@ -8,7 +8,7 @@
 
 - **Sprint:** Sprint 1
 - **Foco:** Com `VITE_USE_MOCK=false`, o portal autentica e mostra `profile.name`, lista campanhas, grava o rascunho (incluindo grupos do lote) e, no detalhe de um Guid, o analista submete e o gestor aprova ou reprova. A barra de uso é a parcela do limite já confirmada ou reservada. Com `networkId`, vouchers, histórico, relatórios e auditoria leem a API. Na criação, a validade do voucher é só em dias, o desconto é único, a vigência começa no horário atual (fim vazio) e o lote grava `PUT /customer-groups`. O administrador mantém cadastros, aplicações satélite e grupos de CPF. Pausar e encerrar campanhas de Guid usam a API.
-- **Última atualização:** 2026-11-30 (aviso do lote na revisão; US-036 fechada na memória; US-040 / issue #61: indicadores da listagem sem variação fictícia).
+- **Última atualização:** 2026-11-30 (aviso do lote na revisão; US-036 fechada na memória; US-040 / issue #61: indicadores da listagem sem variação fictícia; issue #58, filtros do dashboard e gerenciamento; US-039 / issue #61: rota protegida fechada e id da campanha só como Guid; fatia 3 da fila da auditoria; US-041: mensagem clara quando a gravação do rascunho para no meio; F-07, fatia 4 da fila da auditoria; US-042: alertas de segurança do Vite e do Vitest; F-06, fatia 4 da fila da auditoria).
 
 O que o portal faz hoje:
 
@@ -25,12 +25,17 @@ O que o portal faz hoje:
 
 ## 🚧 Tarefas em Andamento
 
+- [x] US-039 / issue #61 (F-08 e F-03 da auditoria, fatia 3 da fila alinhada em 2026-11-30): `ProtectedRoute` com hooks no topo e fechada sem `AuthProvider`; `/campanhas/:id` e `/editar` só com Guid ("Campanha não encontrada" sem chamar a API); ids codificados nas URLs da API. Spec `completed/US-039-rota-protegida-e-id-da-campanha.md`.
+- [ ] Issue #61, o que ainda falta: o arquivo `tatus --short` (F-24, para depois). O F-16 entrou pela US-040 (#71), com o período seguindo a regra do #68.
+- [x] US-041 (F-07 da auditoria, fatia 4): se um `PUT` do rascunho falha depois de a campanha existir, a mensagem diz que o rascunho já está na lista, em que etapa a gravação parou e que salvar de novo completa. Spec `completed/US-041-rascunho-gravado-pela-metade.md`.
+- [x] US-042 (F-06 da auditoria, fatia 4): `vitest` 3.2.7 → 4.1.12 e `vite` 7.3.6 → 7.3.8, mais `npm audit fix`; `npm audit` sem alertas. Spec `completed/US-042-dependencias-vite-vitest.md`.
 - [x] US-040 / issue #61 (F-16 da auditoria, fatia 4): os cards de resumo da listagem perderam as variações fictícias (`+4.8%`...). O período de 2024 segue a regra do PR #68 (oculto na sessão real). Spec `completed/US-040-indicadores-sem-variacao-ficticia.md`.
 - [ ] Depois do PR #68: apagar as regras `.campaign-change` do `CampaignManagementPage.css`, que ficaram sem uso (US-040).
 - [x] US-036: removidos os rádios Exigir todas / Basta uma e os campos `conditionMatch` / `restrictionMatch`. A API só avalia E. Spec `completed/US-036-remover-combinacao-ou.md`. Commit `ab74b82`.
 - [x] US-034 / issue #59: etapa **Uso do voucher** (5) no assistente, com categorias/produtos de uso e janelas de dia e horário (inclusive a que vira a noite); etapa 3 separa ganhar de usar; `saveCampaignDraft` grava `PUT /redemption-targets` e `/redemption-windows` e o `GET` reabre. Revisão e detalhe em texto humano. Spec `completed/US-034-restricoes-no-resgate.md`; doc `CAMPAIGN_REDEMPTION.md`.
 - [x] US-033 / issue #60: etapa 4, revisão e detalhe explicam **onde a campanha vale** (radios exclusivos, canais explicados, árvore Rede → Região → Loja → Canal, uma linha por local com o canal). Sem mudar o `PUT /scopes`. Spec `completed/US-033-onde-a-campanha-vale.md`.
 - [x] US-032 / issue #57: estrutura de Relatórios sempre montada, catálogo/overview defensivos, quatro filtros reais, cancelamento e CSV aplicados implementados. Imagem do Figma recebida: gráficos com mesma largura, rosca e tabelas compactas. Verify aprovado (419 testes/43 arquivos) e build aprovado. Conferência visual no navegador indisponível: host integrado indisponível e Chrome não autorizado. Veja `REPORTS.md` e spec `completed/US-032-relatorios-issue57.md`.
+- [x] Issue #58: FilterBar compartilhado por Home, Campanhas e Relatórios; draft/applied, aplicar/limpar e chips. Rede, status, page e pageSize preservados; total por X-Total-Count, busca global e fallback local. Verify: 419 testes/43 arquivos; build aprovado. Spec `completed/US-033-filtros-dashboard-issue58.md`. Revisão manual no navegador pendente (host indisponível).
 - [x] US-030: `/grupos` do administrador e lote do assistente com `PUT /customer-groups`. Spec `completed/US-030-grupos-de-clientes.md`. Commit `d90c9b8`.
 - [x] US-031: stepper, revisão e resumo abrem a etapa já passada. Spec `completed/US-031-navegacao-etapas-verdes.md`. Commit `9326016`.
 - [x] Vigência na criação: início = agora, fim vazio, recusa início no passado (edição de rascunho da API mantém a data gravada). Commit `4c01f47`.
@@ -56,17 +61,21 @@ O que o portal faz hoje:
 - Emissão do lote: o backend (GH-079) gera os vouchers no início da vigência. O portal não tem tela nova; a revisão do lote avisa isso.
 - Público elegível `Restricted` alinhado ao satélite (portal ainda manda `AllCustomers`).
 - Combinação OU nas condições: cancelada (a API só avalia E). A US-036 removeu o rádio do portal.
-- Tags de campanha e redesenho dos filtros do dashboard.
+- Tags de campanha. Os filtros do dashboard foram tratados pela issue #58.
 
 ---
 
 ## ✅ Últimas Entregas Concluídas
 
+- US-039 (issue #61, 2026-11-30): a `ProtectedRoute` não mostra a página sem `AuthProvider` nem sem sessão. O `App` separa a tabela de rotas (`resolveRoute`) da guarda. Campanha com id que não é Guid na URL mostra "Campanha não encontrada" (`CampaignNotFoundPage`) sem chamada à API. `encodeURIComponent` nos ids de campanhas, grupos, cadastros, aplicações, vouchers e auditoria. Os testes das páginas no modo de demonstração usam `src/test/routes.tsx` (as rotas sem a guarda); os que precisam de sessão usam `src/test/session.ts`.
+- US-041 (F-07, 2026-11-30): `saveCampaignDraft` registra a etapa do assistente de cada `PUT` e, quando a campanha já existe, acrescenta à mensagem da API o aviso de rascunho gravado pela metade (`partialSaveNote`). Falha no `POST` inicial continua com a mensagem de antes. Sem endpoint novo.
+- US-042 (F-06, 2026-11-30): os 6 alertas do `npm audit` (2 críticos, 3 altos, 1 moderado), todos de desenvolvimento, foram fechados com o Vitest 4.1.12 (o `tinypool` sai da árvore), o Vite 7.3.8 e o `npm audit fix`. A suíte e o build passaram sem mudança de configuração.
 - US-040 (issue #61, 2026-11-30): os cards da listagem de campanhas mostram só a contagem real, sem as variações fixas. O filtro de período não muda aqui: segue a regra do #68.
 - Aviso do lote (2026-11-30): a revisão da campanha em lote diz que os vouchers são gerados no início da vigência. A validade em dias continua sendo o prazo de uso. Sem tela nova. O job é o da GH-079 no backend. `npm run verify`: 46 arquivos, 447 testes.
 - US-036 (2026-11-30): saíram os rádios Exigir todas / Basta uma e os campos `conditionMatch` / `restrictionMatch`. Entre as regras o conector continua **E**. Spec `completed/US-036-remover-combinacao-ou.md`. Commit `ab74b82`.
 - US-034 (issue #59, 2026-11-29): etapa **Uso do voucher** entre **Onde vale** e a Revisão (agora etapa 6). Listas vazias = uso igual ao de hoje; a submissão não exige a etapa. Spec `completed/US-034-restricoes-no-resgate.md`.
 - US-033 (issue #60, 2026-11-29): etapa 4 **Onde a campanha vale** com dois radios, explicação de canais e da união de lojas e a prévia em árvore. Revisão e detalhe listam cada local com o seu canal. Spec `completed/US-033-onde-a-campanha-vale.md`.
+- Issue #58 (2026-11-29): filtros com visual compartilhado, edição/aplicação, chips, limpeza e reset de página. Home mantém categoria local; gerenciamento mantém indicadores e busca global, pagina por API; Relatórios compartilha a apresentação com suas regras próprias. 419 testes aprovados e build concluído. Nenhuma alteração no backend.
 - Vigência na criação (2026-11-23): campanha nova abre com início no minuto atual e fim vazio; **Continuar** recusa início anterior ao agora. Rascunho reaberto da API não perde a vigência já salva. Commit `4c01f47`.
 - US-031 (navegação do assistente): etapas verdes do stepper, **Editar** da revisão e itens completos do resumo abrem a etapa. Resumo: **Alvos, benefícios e quantidade**. Spec `completed/US-031-navegacao-etapas-verdes.md`. Commit `9326016`.
 - US-030 (grupos de clientes): tela `/grupos` (admin), Ativar em inativos, CPFs no `PUT /members`, lote do assistente com prévia e `PUT /customer-groups`. Listagem sem `activeOnly`. Spec `completed/US-030-grupos-de-clientes.md`. Commit `d90c9b8`.
@@ -100,6 +109,8 @@ O que o portal faz hoje:
 
 ## ⚠️ Bloqueios & Decisões Recentes
 
+- Rota protegida fechada (US-039, 2026-11-30): no portal, toda página exceto o login passa pela `ProtectedRoute`, que não renderiza nada sem `AuthProvider` ou sem sessão. Teste de página que precisa do modo de demonstração (sem sessão) renderiza `AppWithoutSessionGuard` (`src/test/routes.tsx`); teste que passa pelo `App` precisa de `AuthProvider` e sessão (`signInForTest`, em `src/test/session.ts`). Não voltar ao fail-open.
+- Id da campanha na URL (US-039): só Guid. Os ids locais `1` a `5` existem só nos testes de componente da página de detalhes.
 - Com `VITE_USE_MOCK=false` e `VITE_API_BASE_URL`, o navegador chama a API direto. O CORS libera a origem do portal, não cada usuário. `http://127.0.0.1:5173` não é a mesma origem de `http://localhost:5173`.
 - Home, gerenciamento, o fim do assistente e o detalhe de um Guid leem ou gravam a API. Sem sessão, o assistente continua em `createCampaign`. Ids locais continuam em `getCampaignDetails`. Com rede, vouchers/relatórios/auditoria usam a API; sem rede autenticada, lista vazia; testes isolados sem `AuthProvider` usam o mock local.
 - Carregadores das páginas de acompanhamento: não criar `const resolveX = loadX ?? (() => …)` fora do efeito e colocá-lo nas deps — a identidade muda a cada render e cancela o fetch em loop (loading infinito). Resolver o loader **dentro** do `useEffect`, dependendo só de `loadX`, `networkId`/`user` e `attempt`.
