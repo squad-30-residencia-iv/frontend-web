@@ -47,6 +47,11 @@
   gap: 10px;
 }
 
+.customer-groups-members {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
 .customer-groups-form textarea {
   width: 100%;
   min-height: 140px;
