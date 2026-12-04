@@ -1,6 +1,6 @@
 # 🧠 Estado Atual do Frontend (Project State)
 
-> Atualizado em 2026-11-30 (issues #60 e #59 na staging; issue #58, filtros do dashboard; antes, issue #57, Relatórios). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
+> Atualizado em 2026-12-04 (US-043: roteamento do portal, F-10/F-11; preservadas entregas anteriores). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
 
 ---
 
@@ -8,7 +8,7 @@
 
 - **Sprint:** Sprint 1
 - **Foco:** Com `VITE_USE_MOCK=false`, o portal autentica e mostra `profile.name`, lista campanhas, grava o rascunho (incluindo grupos do lote) e, no detalhe de um Guid, o analista submete e o gestor aprova ou reprova. A barra de uso é a parcela do limite já confirmada ou reservada. Com `networkId`, vouchers, histórico, relatórios e auditoria leem a API. Na criação, a validade do voucher é só em dias, o desconto é único, a vigência começa no horário atual (fim vazio) e o lote grava `PUT /customer-groups`. O administrador mantém cadastros, aplicações satélite e grupos de CPF. Pausar e encerrar campanhas de Guid usam a API.
-- **Última atualização:** 2026-11-30 (aviso do lote na revisão; US-036 fechada na memória; US-040 / issue #61: indicadores da listagem sem variação fictícia; issue #58, filtros do dashboard e gerenciamento; US-039 / issue #61: rota protegida fechada e id da campanha só como Guid; fatia 3 da fila da auditoria; US-041: mensagem clara quando a gravação do rascunho para no meio; F-07, fatia 4 da fila da auditoria; US-042: alertas de segurança do Vite e do Vitest; F-06, fatia 4 da fila da auditoria).
+- **Última atualização:** 2026-12-04 (US-043: React Router e página 404; aviso do lote na revisão; US-036 fechada na memória; US-040 / issue #61: indicadores da listagem sem variação fictícia; issue #58, filtros do dashboard e gerenciamento; US-039 / issue #61: rota protegida fechada e id da campanha só como Guid; fatia 3 da fila da auditoria; US-041: mensagem clara quando a gravação do rascunho para no meio; F-07, fatia 4 da fila da auditoria; US-042: alertas de segurança do Vite e do Vitest; F-06, fatia 4 da fila da auditoria).
 
 O que o portal faz hoje:
 
@@ -24,6 +24,8 @@ O que o portal faz hoje:
 ---
 
 ## 🚧 Tarefas em Andamento
+
+- [x] US-043 / F-10 e F-11: React Router v7 em uso, tabela declarativa, guards e Guid preservados, 404 pública, helpers sem popstate sintético e estado da Auditoria compatível. Verify: 484 testes/51 arquivos aprovados com Vitest 4.1.12; build aprovado com Vite 7.3.8. Fixtures de tempo em quatro arquivos agora usam relógio determinístico. Spec `completed/US-043-roteamento-portal.md`; doc `ROUTING.md`.
 
 - [x] US-039 / issue #61 (F-08 e F-03 da auditoria, fatia 3 da fila alinhada em 2026-11-30): `ProtectedRoute` com hooks no topo e fechada sem `AuthProvider`; `/campanhas/:id` e `/editar` só com Guid ("Campanha não encontrada" sem chamar a API); ids codificados nas URLs da API. Spec `completed/US-039-rota-protegida-e-id-da-campanha.md`.
 - [ ] Issue #61, o que ainda falta: o arquivo `tatus --short` (F-24, para depois). O F-16 entrou pela US-040 (#71), com o período seguindo a regra do #68.
@@ -66,6 +68,8 @@ O que o portal faz hoje:
 ---
 
 ## ✅ Últimas Entregas Concluídas
+
+- US-043 (2026-12-04): F-10/F-11, tabela declarativa com React Router, página 404, preservação de sessão, papéis, Guid, query e histórico. 484 testes/51 arquivos e build aprovados. Mantidos o code-splitting (F-09) e demais achados como tarefas separadas.
 
 - US-039 (issue #61, 2026-11-30): a `ProtectedRoute` não mostra a página sem `AuthProvider` nem sem sessão. O `App` separa a tabela de rotas (`resolveRoute`) da guarda. Campanha com id que não é Guid na URL mostra "Campanha não encontrada" (`CampaignNotFoundPage`) sem chamada à API. `encodeURIComponent` nos ids de campanhas, grupos, cadastros, aplicações, vouchers e auditoria. Os testes das páginas no modo de demonstração usam `src/test/routes.tsx` (as rotas sem a guarda); os que precisam de sessão usam `src/test/session.ts`.
 - US-041 (F-07, 2026-11-30): `saveCampaignDraft` registra a etapa do assistente de cada `PUT` e, quando a campanha já existe, acrescenta à mensagem da API o aviso de rascunho gravado pela metade (`partialSaveNote`). Falha no `POST` inicial continua com a mensagem de antes. Sem endpoint novo.
@@ -121,7 +125,7 @@ O que o portal faz hoje:
 - Ids locais seguem a matriz da US-016: analista submete, gestor aprova para ativa ou reprova, e os dois pausam e encerram. Não há retomada. No Guid, analista e gestor pausam a ativa e encerram a ativa ou pausada pela API.
 - A Home não usa `PageHeader`. O usuário da sessão vem do `AuthContext`, com fallback para os testes isolados.
 - A HeroUI segue a paleta do portal pelos tokens `--accent`, `--danger`, `--background`, `--foreground`, `--surface`, `--muted`, `--border`, `--success` e `--warning`.
-- Stack: React, TypeScript, Vite, Tailwind e HeroUI. Navegação própria em `App.tsx`, sem react-router.
+- Stack: React, TypeScript, Vite, Tailwind e HeroUI. Navegação com React Router v7, tabela em `src/navigation/routes.tsx` e `BrowserRouter` em `App.tsx` (US-043).
 - Cadastros: o `PUT` nunca envia `isActive: false`. Inativar tem um caminho só, o `DELETE` com confirmação. Reativar o pai não reativa os filhos; com o pai inativo, criar filho fica desabilitado e reativar filho volta `422` com a mensagem na tela.
 - Itens da Sidebar com `roles` aparecem só para esses papéis. A página também confere o papel: esconder o link não protege a URL.
 

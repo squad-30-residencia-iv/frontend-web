@@ -1,10 +1,11 @@
-import { resolveRoute, usePathname } from '../App'
+import { BrowserRouter } from 'react-router'
+import { NavigationBridge } from '../navigation/NavigationBridge'
+import { PortalRoutes } from '../navigation/routes'
 
-/**
- * As rotas do App sem a ProtectedRoute, para os testes das páginas no modo de demonstração (sem AuthProvider, com os
- * dados locais), que é o que esses testes cobrem. No portal toda página passa pela guarda, que é fechada sem sessão
- * (US-039, F-08) e tem testes próprios em App.test.tsx e ProtectedRoute.test.tsx.
- */
+/** Tabela real sem guarda, exclusivamente para testes de páginas com repositório local. */
 export function AppWithoutSessionGuard() {
-  return resolveRoute(usePathname()).element
+  return <BrowserRouter>
+    <NavigationBridge />
+    <PortalRoutes guarded={false} />
+  </BrowserRouter>
 }

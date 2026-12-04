@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { navigate } from './navigate'
+import { replaceRoute } from './replaceRoute'
+import { readNavigationState } from './routerNavigation'
 import type { AuditFilters } from '../types/audit'
 
 const filtersSchema = z.object({
@@ -21,14 +23,14 @@ export interface AuditListState {
 
 // Guarda somente o estado da interface, nunca cópias dos registros do repositório.
 export function readAuditListState(): AuditListState | null {
-  const result = z.object({ auditList: listStateSchema }).safeParse(window.history.state)
+  const result = z.object({ auditList: listStateSchema }).safeParse(readNavigationState())
   return result.success ? result.data.auditList : null
 }
 
 export function openAuditOperation(operationId: string, listState: AuditListState) {
-  const current: unknown = window.history.state
+  const current = readNavigationState()
   const previous = current && typeof current === 'object' ? current : {}
-  window.history.replaceState({ ...previous, auditList: listState }, '', window.location.href)
+  replaceRoute(window.location.pathname + window.location.search + window.location.hash, { ...previous, auditList: listState })
   navigate(`/auditoria/${encodeURIComponent(operationId)}`, { auditList: listState })
 }
 

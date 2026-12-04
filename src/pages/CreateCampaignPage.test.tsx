@@ -14,6 +14,9 @@ import { clearToasts } from '../test/clearToasts'
 import { http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
 import { AppWithoutSessionGuard } from '../test/routes'
+import { installCampaignTestClock } from '../test/campaignClock'
+
+installCampaignTestClock()
 
 beforeAll(() => {
   vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn() })
