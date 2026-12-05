@@ -15,15 +15,15 @@ describe('PortalLayout', () => {
     localStorage.clear()
   })
 
-  it('renderizado sem autenticação, exibe perfil padrão e não mostra botão Sair', () => {
+  it('renderizado sem autenticação, exibe identidade neutra e não mostra botão Sair', () => {
     render(
       <PortalLayout>
         <div>Conteúdo de teste</div>
       </PortalLayout>,
     )
 
-    expect(screen.getByText('Lucas Silva')).toBeVisible()
-    expect(screen.getByText('Gestor de Marketing')).toBeVisible()
+    expect(screen.getByText('Sessão não identificada')).toBeVisible()
+    expect(screen.getByText('Sem perfil')).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Sair' })).not.toBeInTheDocument()
   })
 
@@ -105,7 +105,7 @@ describe('PortalLayout', () => {
     expect(localStorage.getItem(USER_KEY)).toBeNull()
   })
 
-  it('não exibe o item "Aplicações" para visitante padrão (gestor)', () => {
+  it('não exibe o item "Aplicações" para visitante sem perfil', () => {
     render(
       <PortalLayout>
         <div>Conteúdo</div>

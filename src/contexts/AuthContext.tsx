@@ -17,6 +17,7 @@ import {
   saveSession,
 } from '../services/tokenStorage'
 import { replaceRoute } from '../navigation/replaceRoute'
+import { safeInternalPath } from '../navigation/safeRedirect'
 
 export interface AuthContextValue {
   user: AuthUser | null
@@ -27,15 +28,6 @@ export interface AuthContextValue {
 }
 
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined)
-
-function sanitizeRedirectPath(path: string | null): string {
-  if (!path) return '/home'
-  // Garante que é um caminho interno seguro (começa com / e não com // ou protocolo)
-  if (path.startsWith('/') && !path.startsWith('//') && !path.includes(':')) {
-    return path
-  }
-  return '/home'
-}
 
 export interface AuthProviderProps {
   children: ReactNode
@@ -69,15 +61,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [])
 
   const login = useCallback(async (credentials: LoginCredentials) => {
+    const target = safeInternalPath(new URLSearchParams(window.location.search).get('from'))
     setIsLoading(true)
     try {
       const response = await loginRequest(credentials)
       saveSession(response.token, response.user)
       setUser(response.user)
 
-      const searchParams = new URLSearchParams(window.location.search)
-      const from = sanitizeRedirectPath(searchParams.get('from'))
-      replaceRoute(from)
+      replaceRoute(target)
     } finally {
       setIsLoading(false)
     }

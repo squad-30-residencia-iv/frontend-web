@@ -1,6 +1,6 @@
 # 🧠 Estado Atual do Frontend (Project State)
 
-> Atualizado em 2026-12-04 (US-044: code-splitting, F-09; preservado roteamento da US-043). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
+> Atualizado em 2026-12-05 (US-045: login e identidade da sessão, F-13/F-15/F-20; preservadas US-043/044). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
 
 ---
 
@@ -24,6 +24,8 @@ O que o portal faz hoje:
 ---
 
 ## 🚧 Tarefas em Andamento
+
+- [x] US-045 / F-13, F-15 e F-20: destino pós-login validado em helper único; identidade neutra sem sessão e papel explícito nas ações; handlers string e foco por refs no login. Verify: 509 testes/53 arquivos aprovados; build aprovado. Spec completed/US-045-login-sessao-seguros.md; doc LOGIN_SESSION.md.
 
 - [x] US-044 / F-09: 12 páginas internas com React.lazy/Suspense, recuperação de falha, SVG do login extraído, validador de Guid leve e manifesto de build. JavaScript inicial: 989,04 → 484,66 kB (51%); gzip 305,32 → 158,66 kB. Verify: 488 testes/52 arquivos aprovados; build aprovado. Spec `completed/US-044-code-splitting.md`; doc `PERFORMANCE.md`.
 

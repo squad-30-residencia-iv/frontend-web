@@ -31,7 +31,7 @@ function CampaignDetailsRoute() {
   const { campaignId = '' } = useParams<'campaignId'>()
   const { user } = useAuth()
   return isCampaignGuid(campaignId)
-    ? <CampaignDetailsPage key={campaignId} campaignId={campaignId} actorRole={user ? sessionCampaignRole(user.role) : undefined} />
+    ? <CampaignDetailsPage key={campaignId} campaignId={campaignId} actorRole={user ? sessionCampaignRole(user.role) : null} />
     : <CampaignNotFoundPage />
 }
 

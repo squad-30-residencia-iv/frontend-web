@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Brand } from '../components/login/Brand'
 import { CampaignIllustration } from '../components/login/CampaignIllustration'
 import { Button } from '../components/ui/Button'
@@ -6,6 +6,7 @@ import { FeedbackAlert } from '../components/ui/FeedbackAlert'
 import { Input } from '../components/ui/Input'
 import { useAuth } from '../contexts/AuthContext'
 import { replaceRoute } from '../navigation/replaceRoute'
+import { safeInternalPath } from '../navigation/safeRedirect'
 import { ApiError, InvalidCredentialsError } from '../services/auth'
 import {
   validateLoginFields,
@@ -20,18 +21,18 @@ export function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const emailRef = useRef<HTMLInputElement>(null)
+  const passwordRef = useRef<HTMLInputElement>(null)
+  const [redirectPath] = useState(() => safeInternalPath(new URLSearchParams(window.location.search).get('from')))
 
   useEffect(() => {
-    if (isAuthenticated) {
-      const searchParams = new URLSearchParams(window.location.search)
-      const from = searchParams.get('from')
-      const target = from && from.startsWith('/') && !from.startsWith('//') ? from : '/home'
-      replaceRoute(target)
+    if (isAuthenticated && !isSubmitting) {
+      const current = window.location.pathname + window.location.search + window.location.hash
+      if (current !== redirectPath) replaceRoute(redirectPath)
     }
-  }, [isAuthenticated])
+  }, [isAuthenticated, isSubmitting, redirectPath])
 
-  function handleEmailChange(val: unknown) {
-    const value = typeof val === 'string' ? val : (val as { target?: { value?: string } })?.target?.value ?? ''
+  function handleEmailChange(value: string) {
     setEmail(value)
     if (fieldErrors.email) {
       setFieldErrors((prev) => ({ ...prev, email: undefined }))
@@ -39,8 +40,7 @@ export function LoginPage() {
     if (formError) setFormError(null)
   }
 
-  function handlePasswordChange(val: unknown) {
-    const value = typeof val === 'string' ? val : (val as { target?: { value?: string } })?.target?.value ?? ''
+  function handlePasswordChange(value: string) {
     setPassword(value)
     if (fieldErrors.password) {
       setFieldErrors((prev) => ({ ...prev, password: undefined }))
@@ -57,9 +57,9 @@ export function LoginPage() {
     if (errors.email || errors.password) {
       setFieldErrors(errors)
       if (errors.email) {
-        document.querySelector<HTMLInputElement>('input[type="email"], input[name="email"]')?.focus()
+        emailRef.current?.focus()
       } else if (errors.password) {
-        document.querySelector<HTMLInputElement>('input[type="password"], input[name="password"]')?.focus()
+        passwordRef.current?.focus()
       }
       return
     }
@@ -135,6 +135,7 @@ export function LoginPage() {
               isRequired
               value={email}
               onChange={handleEmailChange}
+              inputProps={{ ref: emailRef }}
               errorMessage={fieldErrors.email}
               isInvalid={Boolean(fieldErrors.email)}
               isReadOnly={isSubmitting}
@@ -148,6 +149,7 @@ export function LoginPage() {
               isRequired
               value={password}
               onChange={handlePasswordChange}
+              inputProps={{ ref: passwordRef }}
               errorMessage={fieldErrors.password}
               isInvalid={Boolean(fieldErrors.password)}
               isReadOnly={isSubmitting}

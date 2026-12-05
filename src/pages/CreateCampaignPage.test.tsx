@@ -113,7 +113,7 @@ describe('Criação de campanha', () => {
     expect(window.location.pathname).toBe('/campanhas/nova')
     await user.click(within(dialog).getByRole('button', { name: 'Descartar alterações' }))
     expect(window.location.pathname).toBe('/home')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Olá, Lucas!' })).toBeVisible()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Olá!' })).toBeVisible()
   })
 
   it('confirma descarte, permite cancelar e devolve foco', async () => {

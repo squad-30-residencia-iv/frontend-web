@@ -18,7 +18,6 @@ import { CampaignActionsMenu } from '../components/campaigns/CampaignActionsMenu
 import { CampaignActionDialog, type SelectedCampaignAction } from '../components/campaigns/CampaignActionDialog'
 import { DuplicateCampaignDialog } from '../components/campaigns/DuplicateCampaignDialog'
 import { FeedbackAlert } from '../components/ui/FeedbackAlert'
-import { currentUser } from '../data/currentUser'
 import { getCampaignRevision, subscribeCampaigns } from '../data/campaignRepository'
 import { campaignActionLabels, getCampaignActions } from '../data/campaignWorkflow'
 import { formatNumber } from '../components/home/formatters'
@@ -341,7 +340,7 @@ function VoucherTable({ vouchers, totalIssued, illustrative = true }: VoucherTab
               <td className="details-vouchers-muted">{formatDateTime(voucher.expiresAt)}</td>
               <td>{voucher.uses}/{voucher.maxUses}</td>
               <td><StatusPill tone={voucherStatusTones[voucher.status]}>{voucherStatusLabels[voucher.status]}</StatusPill></td>
-              <td><CampaignActionsMenu campaign={{ name: voucher.code }} /></td>
+              <td><CampaignActionsMenu campaign={{ name: voucher.code }} role={null} /></td>
             </tr>)}
           </tbody>
         </table>
@@ -380,13 +379,14 @@ function CampaignInfoSections({ sections, illustrative = true }: { sections: rea
 
 export interface CampaignDetailsPageProps {
   campaignId: string
-  actorRole?: CampaignRole | null
+  actorRole: CampaignRole | null
 }
 
 const campaignsPath = '/campanhas'
 const title = 'Detalhes da campanha'
 
-export function CampaignDetailsPage({ campaignId, actorRole = currentUser.campaignRole ?? null }: CampaignDetailsPageProps) {
+export function CampaignDetailsPage({ campaignId, actorRole }: CampaignDetailsPageProps) {
+  const role = actorRole ?? null
   const feedback = useFeedback()
   const fromApi = isCampaignGuid(campaignId)
   const revision = useSyncExternalStore(subscribeCampaigns, getCampaignRevision)
@@ -447,9 +447,9 @@ export function CampaignDetailsPage({ campaignId, actorRole = currentUser.campai
     return <CampaignNotFoundPage title={title} />
   }
 
-  const actions = getCampaignActions(details.status, actorRole)
+  const actions = getCampaignActions(details.status, role)
   // Analista e gestor editam o rascunho; fora dele a mecânica congela e mudar exige outra campanha (D6).
-  const canChange = fromApi && actorRole !== null
+  const canChange = fromApi && role !== null
   const isDraft = details.status === 'draft'
 
   return <PortalLayout activeSection="campaigns">
@@ -481,7 +481,7 @@ export function CampaignDetailsPage({ campaignId, actorRole = currentUser.campai
           startIcon={SquarePen}
           onPress={handleComingSoon}
         >Editar campanha</Button>}
-        {!fromApi && <CampaignActionsMenu campaign={details} role={actorRole} onAction={action => setSelectedAction({ campaign: details, action })} />}
+        {!fromApi && <CampaignActionsMenu campaign={details} role={role} onAction={action => setSelectedAction({ campaign: details, action })} />}
       </div>}
     />
     <div className="details-page">
@@ -506,7 +506,7 @@ export function CampaignDetailsPage({ campaignId, actorRole = currentUser.campai
     </div>
     <CampaignActionDialog
       selected={selectedAction}
-      role={actorRole}
+      role={role}
       onClose={() => setSelectedAction(null)}
       perform={fromApi ? async input => {
         setRemoteDetails(await decideCampaign(input.campaignId, input.action, input.reason))
