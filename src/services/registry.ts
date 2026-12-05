@@ -1,4 +1,5 @@
 import { api } from './api'
+import { clearNetworkStoresCache } from './catalog'
 import { toProblemError } from './problemDetails'
 import type { RegistryImportLine } from '../data/registryImport'
 import {
@@ -147,6 +148,7 @@ function updateBody(entity: RegistryEntity, values: RegistryFormValues, isActive
 async function send(request: () => Promise<unknown>) {
   try {
     await request()
+    clearNetworkStoresCache()
   } catch (error) {
     throw toProblemError(error, genericSaveMessage)
   }
@@ -193,6 +195,7 @@ export async function importStores(
 ): Promise<number> {
   try {
     const { data } = await api.post<unknown>(`${resourcePaths.store}/import`, { regionId, channels, establishments })
+    clearNetworkStoresCache()
     return readCreated(data, establishments.length)
   } catch (error) {
     throw toProblemError(error, genericSaveMessage)

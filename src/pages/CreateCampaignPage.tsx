@@ -1,6 +1,6 @@
 import { batchIsReady, type CampaignBatch, type CampaignCustomerGroup } from '../data/campaignBatch'
 import { PageHeader } from '../components/shared/PageHeader'
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { ArrowLeft, ArrowRight, Check, Circle } from 'lucide-react'
 import { PortalLayout } from '../components/layout/PortalLayout'
 import { Button } from '../components/ui/Button'
@@ -66,7 +66,7 @@ export function CreateCampaignPage({ campaignId }: CreateCampaignPageProps = {})
   const { user } = useAuth()
   const networkId = user?.networkId ?? null
   const editing = campaignId !== undefined
-  const informationOptions = { requireFutureStart: !editing }
+  const informationOptions = useMemo(() => ({ requireFutureStart: !editing }), [editing])
   const signedIn = user !== null
   const [batchSelection, setBatchSelection] = useState<CampaignBatch | null>(null)
   const [customerCatalog, setCustomerCatalog] = useState<CampaignCustomerGroup[] | null>(null)
@@ -94,10 +94,11 @@ export function CreateCampaignPage({ campaignId }: CreateCampaignPageProps = {})
   const formRef = useRef<HTMLFormElement>(null)
   const returnPath = campaignId ? `/campanhas/${campaignId}` : '/campanhas'
   const information = draft.information
-  const dirty = JSON.stringify(draft) !== savedDraft || batchSelection !== null
-  const basicInformationComplete = Object.keys(validateCampaignInformation(draft, {
+  const serializedDraft = useMemo(() => JSON.stringify(draft), [draft])
+  const dirty = serializedDraft !== savedDraft || batchSelection !== null
+  const basicInformationComplete = useMemo(() => Object.keys(validateCampaignInformation(draft, {
     requireFutureStart: informationOptions.requireFutureStart && step === 1,
-  })).length === 0
+  })).length === 0, [draft.information, informationOptions, step])
 
   useEffect(() => {
     const heading = formRef.current?.querySelector<HTMLElement>('h2')
@@ -196,13 +197,19 @@ export function CreateCampaignPage({ campaignId }: CreateCampaignPageProps = {})
     return () => { cancelled = true }
   }, [networkId])
 
-  const draftCatalog: DraftCatalog | undefined = networkId
+  const draftCatalog: DraftCatalog | undefined = useMemo(() => networkId
     ? { categories: catalog?.categories ?? [], products: catalog?.products ?? [], stores: catalog?.stores ?? [] }
-    : undefined
-  const benefitChoices = draftCatalog
+    : undefined, [networkId, catalog])
+  const benefitChoices = useMemo(() => draftCatalog
     ? { categories: draftCatalog.categories ?? [], products: draftCatalog.products ?? [] }
-    : { categories: categoryOptions, products: productOptions }
+    : { categories: categoryOptions, products: productOptions }, [draftCatalog])
   const storeChoices = draftCatalog?.stores ?? campaignStores
+  const benefitValidation = useMemo(() => validateCampaignBenefits(draft.benefits, networkId ? benefitChoices : undefined, batchCustomerCount), [draft.benefits, networkId, benefitChoices, batchCustomerCount])
+  const reviewComplete = useMemo(() => step === 6 && validateCampaignDraft(draft, draftCatalog, batchCustomerCount, informationOptions).firstInvalid === null, [step, draft, draftCatalog, batchCustomerCount, informationOptions])
+  const persistBlocker = useMemo(() => networkId && step === 6 ? campaignPersistBlocker(draft, {
+    groupIds: draft.benefits.generationMode === 'batch' ? batchSelection?.groups.map(group => group.id) ?? [] : [],
+    uniqueCustomers: batchSelection?.customerCount ?? 0,
+  }) : null, [networkId, step, draft, batchSelection])
 
   function updateField<Key extends keyof CampaignDraft['information']>(key: Key, value: CampaignDraft['information'][Key]) {
     setDraft(current => ({ ...current, information: { ...current.information, [key]: value } }))
@@ -417,7 +424,6 @@ export function CreateCampaignPage({ campaignId }: CreateCampaignPageProps = {})
     feedback.success({ title: 'Campanha salva como rascunho.' })
     navigate('/campanhas')
   }
-  const benefitValidation = validateCampaignBenefits(draft.benefits, networkId ? benefitChoices : undefined, batchCustomerCount)
   const benefitsComplete =
     visitedBenefits
     && !benefitValidation.percentage
@@ -440,7 +446,7 @@ export function CreateCampaignPage({ campaignId }: CreateCampaignPageProps = {})
     { label: 'Público elegível', complete: visitedRules && draft.rules.audience === 'all', step: 3 },
     { label: 'Onde a campanha vale', complete: visitedScope, step: 4 },
     { label: 'Uso do voucher', complete: visitedRedemption, step: 5 },
-    { label: 'Condições de geração', complete: step === 6 && validateCampaignDraft(draft, draftCatalog, batchCustomerCount, informationOptions).firstInvalid === null, step: 6 },
+    { label: 'Condições de geração', complete: reviewComplete, step: 6 },
   ]
   const pageTitle = editing ? 'Editar rascunho' : 'Criar nova campanha'
   const breadcrumbs = [
@@ -572,16 +578,10 @@ export function CreateCampaignPage({ campaignId }: CreateCampaignPageProps = {})
               batchGroupNames={batchSelection?.groups.map(group => group.name)}
               onEditStep={setStep}
             />
-            {networkId && campaignPersistBlocker(draft, {
-              groupIds: draft.benefits.generationMode === 'batch' ? batchSelection?.groups.map(group => group.id) ?? [] : [],
-              uniqueCustomers: batchSelection?.customerCount ?? 0,
-            }) && <FeedbackAlert
+            {persistBlocker && <FeedbackAlert
               type="warning"
               title="Ajuste a configuração antes de enviar"
-              description={campaignPersistBlocker(draft, {
-                groupIds: draft.benefits.generationMode === 'batch' ? batchSelection?.groups.map(group => group.id) ?? [] : [],
-                uniqueCustomers: batchSelection?.customerCount ?? 0,
-              }) ?? undefined}
+              description={persistBlocker}
             />}
             {networkId && <FeedbackAlert
               type="warning"

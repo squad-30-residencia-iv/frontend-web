@@ -1,6 +1,6 @@
 # 🧠 Estado Atual do Frontend (Project State)
 
-> Atualizado em 2026-12-05 (US-045: login e identidade da sessão, F-13/F-15/F-20; preservadas US-043/044). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
+> Atualizado em 2026-12-05 (US-046: desempenho do wizard e catálogo, F-21/F-22; preservadas US-043/044/045). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
 
 ---
 
@@ -24,6 +24,8 @@ O que o portal faz hoje:
 ---
 
 ## 🚧 Tarefas em Andamento
+
+- [x] US-046 / F-21 e F-22: cálculos do resumo memoizados; lojas com cache por rede/sessão por 30 segundos, invalidação cadastral e concorrência máxima de quatro regiões. Backend ainda exige regionId, então o N+1 inicial permanece documentado. Verify aprovado: 516 testes/54 arquivos; build aprovado. Spec completed/US-046-desempenho-wizard-catalogo.md; doc PERFORMANCE.md.
 
 - [x] US-045 / F-13, F-15 e F-20: destino pós-login validado em helper único; identidade neutra sem sessão e papel explícito nas ações; handlers string e foco por refs no login. Verify: 509 testes/53 arquivos aprovados; build aprovado. Spec completed/US-045-login-sessao-seguros.md; doc LOGIN_SESSION.md.
 

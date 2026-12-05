@@ -1,5 +1,15 @@
 # Carregamento das páginas — F-09 / US-044
 
+## Assistente e catálogo — F-21/F-22 / US-046
+
+O assistente memoiza a serialização do rascunho, validações do resumo e bloqueio de persistência. O catálogo e as opções mantêm referências estáveis. Alterações em uma seção não exigem revalidar as demais; continuar e salvar continuam validando os dados atuais, inclusive datas. Não há debounce nem atraso na atualização dos campos.
+
+`fetchNetworkStores` compartilha consultas em andamento e mantém resultados em memória por 30 segundos, separados por rede. Trocar o token descarta o cache anterior; mutações cadastrais e importação de lojas também o invalidam. Falhas são removidas, permitindo nova tentativa. Resposta de lojas fora do formato de lista gera erro, sem ser confundida com ausência de lojas.
+
+O backend consultado exige `regionId` em `/establishments`. Mantido esse contrato, com até quatro consultas simultâneas e ordem das regiões preservada. A primeira carga ainda faz uma consulta de regiões mais uma por região: eliminar esse N+1 requer endpoint de lojas por rede no backend. Não foram adicionados parâmetros fictícios, biblioteca de cache ou alterações no backend. O tratamento de falha geral do catálogo no assistente foi preservado; esta entrega não apresenta resultados parciais como catálogo completo.
+
+Testes específicos cobrem concorrência, compartilhamento, expiração, redes/sessões, invalidação, resposta inválida e rede vazia. A suíte existente cobre as regras e navegação do assistente. Não foi realizado benchmark de digitação em navegador.
+
 As páginas internas são declaradas com `React.lazy(() => import(...))` em `src/navigation/routes.tsx`. Os imports ficam no escopo do módulo, preservando o cache entre renders. Login, 404 e a página pequena de campanha não encontrada permanecem disponíveis na entrada.
 
 As 12 páginas dinâmicas são Home, gerenciamento, criação/edição, detalhes de campanha, Vouchers, histórico de voucher, Auditoria, detalhes da operação, Relatórios, Cadastros, Aplicações e Grupos. Criação e edição compartilham o mesmo módulo.
