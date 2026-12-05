@@ -91,4 +91,6 @@ Qualquer assistente que iniciar uma sessão deve seguir este fluxo:
 
 - Antes de gravar o wizard pela API, `campaignPersistBlocker` recusa teto percentual, lote sem grupos (ou com teto estourado), múltiplas restrições e benefícios extras. Não descartar campos sem suporte no DTO; salvar rascunho local continua disponível.
 
+- Campanhas: `services/campaigns.ts` é a fachada pública; implementação em `services/campaigns/` por responsabilidade. A criação compõe formulários com `useCampaignWizard`, `useWizardState` e `useEditableCampaign`. Helpers comuns: `lib/guards.ts`, `lib/csv.ts`, `services/campaignId.ts` e `services/problemDetails.ts`; não duplicar guard, Guid, CSV ou interpretação de erros.
+
 - Referência local da integração US-023: ler ../backend-api sem alterar o backend. Campanhas retornam status efetivo; a UI usa o status recebido para liberar ações, sem recalcular saldo. Mocks refletem EffectiveStatus e BusinessTime locais. Status HTTP desconhecidos devem ser recusados, nunca convertidos silenciosamente em Draft.

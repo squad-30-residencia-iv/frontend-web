@@ -1,3 +1,4 @@
+import { isRecord } from '../lib/guards'
 import { api } from './api'
 import { clearNetworkStoresCache } from './catalog'
 import { toProblemError } from './problemDetails'
@@ -25,9 +26,7 @@ const resourcePaths: Record<RegistryEntity, string> = {
 const genericLoadMessage = 'Não foi possível carregar a lista. Tente novamente.'
 const genericSaveMessage = 'Não foi possível gravar o cadastro. Tente novamente.'
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
+
 
 function isStoreChannel(value: unknown): value is StoreChannel {
   return typeof value === 'string' && (storeChannels as readonly string[]).includes(value)

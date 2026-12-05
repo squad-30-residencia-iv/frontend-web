@@ -1,3 +1,4 @@
+import { problemMessage } from './problemDetails'
 import axios from 'axios'
 import { api } from './api'
 import {
@@ -27,19 +28,13 @@ export class ApiError extends Error {
 
 const GENERIC_MESSAGE = 'Não foi possível concluir a operação.'
 
-function problemMessage(data: unknown): string | undefined {
-  if (typeof data !== 'object' || data === null) return undefined
-  const body = data as ApiErrorBody
-  return body.detail ?? body.message
-}
-
 function toLoginError(error: unknown): Error {
   if (error instanceof ApiError) return error
   if (axios.isAxiosError<ApiErrorBody>(error)) {
     const status = error.response?.status
     if (status === 401) return new InvalidCredentialsError()
     if (status === 400 || status === 422) {
-      return new ApiError(problemMessage(error.response?.data) ?? GENERIC_MESSAGE, status)
+      return new ApiError(problemMessage(error.response?.data, GENERIC_MESSAGE), status)
     }
     return new ApiError(GENERIC_MESSAGE, status)
   }

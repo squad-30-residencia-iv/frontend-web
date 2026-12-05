@@ -1,3 +1,4 @@
+import { isCampaignGuid } from '../services/campaignId'
 import { createFormSchema, formErrors } from '../schemas/validation'
 import type { CampaignDraft } from '../types/campaign'
 import { isCampaignBenefits, newCampaignBenefits, validateCampaignBenefits, type BenefitCatalog } from './campaignBenefits'
@@ -11,7 +12,7 @@ export const savedCampaignIdKey = 'portal-campaigns:creation-api-id:v1'
 export function readSavedCampaignId(): string | null {
   try {
     const value = localStorage.getItem(savedCampaignIdKey)
-    return value && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) ? value : null
+    return value && isCampaignGuid(value) ? value : null
   } catch {
     return null
   }

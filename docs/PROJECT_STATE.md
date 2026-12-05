@@ -1,6 +1,6 @@
 # 🧠 Estado Atual do Frontend (Project State)
 
-> Atualizado em 2026-12-05 (US-046: desempenho do wizard e catálogo, F-21/F-22; preservadas US-043/044/045). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
+> Atualizado em 2026-12-05 (US-047: responsabilidades e helpers, F-17/F-18; preservadas US-043 a US-046). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
 
 ---
 
@@ -24,6 +24,8 @@ O que o portal faz hoje:
 ---
 
 ## 🚧 Tarefas em Andamento
+
+- [x] US-047 / F-17 e F-18: serviço de campanhas separado com fachada compatível; hooks de wizard/edição e aplicações, reducer do formulário e painéis do detalhe extraídos. Guard, Guid, ProblemDetails e CSV compartilhados. Verify: 535 testes/58 arquivos aprovados; build aprovado. Spec completed/US-047-responsabilidades-e-helpers.md; doc FRONTEND_MODULES.md.
 
 - [x] US-046 / F-21 e F-22: cálculos do resumo memoizados; lojas com cache por rede/sessão por 30 segundos, invalidação cadastral e concorrência máxima de quatro regiões. Backend ainda exige regionId, então o N+1 inicial permanece documentado. Verify aprovado: 516 testes/54 arquivos; build aprovado. Spec completed/US-046-desempenho-wizard-catalogo.md; doc PERFORMANCE.md.
 

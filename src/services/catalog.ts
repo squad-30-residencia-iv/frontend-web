@@ -1,3 +1,4 @@
+import { isRecord } from '../lib/guards'
 import { api } from './api'
 import { getToken } from './tokenStorage'
 import type { CampaignStore } from '../data/campaignScope'
@@ -15,9 +16,7 @@ export interface PortalCatalog {
   stores: CampaignStore[]
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
+
 
 function readOption(value: unknown, labelOf: (record: Record<string, unknown>) => string | null): CatalogOption | null {
   if (!isRecord(value) || typeof value.id !== 'string') return null
