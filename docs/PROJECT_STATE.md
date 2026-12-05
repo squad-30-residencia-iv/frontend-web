@@ -1,6 +1,6 @@
 # 🧠 Estado Atual do Frontend (Project State)
 
-> Atualizado em 2026-12-04 (US-043: roteamento do portal, F-10/F-11; preservadas entregas anteriores). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
+> Atualizado em 2026-12-04 (US-044: code-splitting, F-09; preservado roteamento da US-043). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
 
 ---
 
@@ -8,7 +8,7 @@
 
 - **Sprint:** Sprint 1
 - **Foco:** Com `VITE_USE_MOCK=false`, o portal autentica e mostra `profile.name`, lista campanhas, grava o rascunho (incluindo grupos do lote) e, no detalhe de um Guid, o analista submete e o gestor aprova ou reprova. A barra de uso é a parcela do limite já confirmada ou reservada. Com `networkId`, vouchers, histórico, relatórios e auditoria leem a API. Na criação, a validade do voucher é só em dias, o desconto é único, a vigência começa no horário atual (fim vazio) e o lote grava `PUT /customer-groups`. O administrador mantém cadastros, aplicações satélite e grupos de CPF. Pausar e encerrar campanhas de Guid usam a API.
-- **Última atualização:** 2026-12-04 (US-043: React Router e página 404; aviso do lote na revisão; US-036 fechada na memória; US-040 / issue #61: indicadores da listagem sem variação fictícia; issue #58, filtros do dashboard e gerenciamento; US-039 / issue #61: rota protegida fechada e id da campanha só como Guid; fatia 3 da fila da auditoria; US-041: mensagem clara quando a gravação do rascunho para no meio; F-07, fatia 4 da fila da auditoria; US-042: alertas de segurança do Vite e do Vitest; F-06, fatia 4 da fila da auditoria).
+- **Última atualização:** 2026-12-04 (US-044: páginas internas sob demanda e SVG estático; US-043: React Router e página 404; aviso do lote na revisão; US-036 fechada na memória; US-040 / issue #61: indicadores da listagem sem variação fictícia; issue #58, filtros do dashboard e gerenciamento; US-039 / issue #61: rota protegida fechada e id da campanha só como Guid; fatia 3 da fila da auditoria; US-041: mensagem clara quando a gravação do rascunho para no meio; F-07, fatia 4 da fila da auditoria; US-042: alertas de segurança do Vite e do Vitest; F-06, fatia 4 da fila da auditoria).
 
 O que o portal faz hoje:
 
@@ -24,6 +24,8 @@ O que o portal faz hoje:
 ---
 
 ## 🚧 Tarefas em Andamento
+
+- [x] US-044 / F-09: 12 páginas internas com React.lazy/Suspense, recuperação de falha, SVG do login extraído, validador de Guid leve e manifesto de build. JavaScript inicial: 989,04 → 484,66 kB (51%); gzip 305,32 → 158,66 kB. Verify: 488 testes/52 arquivos aprovados; build aprovado. Spec `completed/US-044-code-splitting.md`; doc `PERFORMANCE.md`.
 
 - [x] US-043 / F-10 e F-11: React Router v7 em uso, tabela declarativa, guards e Guid preservados, 404 pública, helpers sem popstate sintético e estado da Auditoria compatível. Verify: 484 testes/51 arquivos aprovados com Vitest 4.1.12; build aprovado com Vite 7.3.8. Fixtures de tempo em quatro arquivos agora usam relógio determinístico. Spec `completed/US-043-roteamento-portal.md`; doc `ROUTING.md`.
 
@@ -68,6 +70,8 @@ O que o portal faz hoje:
 ---
 
 ## ✅ Últimas Entregas Concluídas
+
+- US-044 / F-09 (2026-12-04): páginas internas sob demanda e SVG estático no login. Entrada JS 51% menor (484,66 kB), 12 páginas fora da carga estática; 488 testes/52 arquivos e build aprovados. Sem mudanças de API ou dependências.
 
 - US-043 (2026-12-04): F-10/F-11, tabela declarativa com React Router, página 404, preservação de sessão, papéis, Guid, query e histórico. 484 testes/51 arquivos e build aprovados. Mantidos o code-splitting (F-09) e demais achados como tarefas separadas.
 

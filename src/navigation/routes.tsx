@@ -1,24 +1,27 @@
-import { Outlet, useParams, useRoutes, type RouteObject } from 'react-router'
+import { lazy } from 'react'
+import { Outlet, useLocation, useParams, useRoutes, type RouteObject } from 'react-router'
 import { ProtectedRoute } from '../components/auth/ProtectedRoute'
 import { applicationsPath, customerGroupsPath, registryPath } from '../components/layout/navigation'
 import { useAuth } from '../contexts/AuthContext'
 import { sessionCampaignRole } from '../data/campaignWorkflow'
-import { isCampaignGuid } from '../services/campaigns'
-import { ApplicationsPage } from '../pages/ApplicationsPage'
-import { AuditOperationDetailsPage } from '../pages/AuditOperationDetailsPage'
-import { AuditPage } from '../pages/AuditPage'
-import { CampaignDetailsPage } from '../pages/CampaignDetailsPage'
-import { CampaignManagementPage } from '../pages/CampaignManagementPage'
+import { isCampaignGuid } from '../services/campaignId'
+import { RouteContent } from './RouteContent'
 import { CampaignNotFoundPage } from '../pages/CampaignNotFoundPage'
-import { CreateCampaignPage } from '../pages/CreateCampaignPage'
-import { CustomerGroupsPage } from '../pages/CustomerGroupsPage'
-import { HomePage } from '../pages/HomePage'
 import { LoginPage } from '../pages/LoginPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
-import { RegistryPage } from '../pages/RegistryPage'
-import { ReportsPage } from '../pages/ReportsPage'
-import { VoucherHistoryPage } from '../pages/VoucherHistoryPage'
-import { VoucherLookupPage } from '../pages/VoucherLookupPage'
+
+const ApplicationsPage = lazy(() => import('../pages/ApplicationsPage').then(module => ({ default: module.ApplicationsPage })))
+const AuditOperationDetailsPage = lazy(() => import('../pages/AuditOperationDetailsPage').then(module => ({ default: module.AuditOperationDetailsPage })))
+const AuditPage = lazy(() => import('../pages/AuditPage').then(module => ({ default: module.AuditPage })))
+const CampaignDetailsPage = lazy(() => import('../pages/CampaignDetailsPage').then(module => ({ default: module.CampaignDetailsPage })))
+const CampaignManagementPage = lazy(() => import('../pages/CampaignManagementPage').then(module => ({ default: module.CampaignManagementPage })))
+const CreateCampaignPage = lazy(() => import('../pages/CreateCampaignPage').then(module => ({ default: module.CreateCampaignPage })))
+const CustomerGroupsPage = lazy(() => import('../pages/CustomerGroupsPage').then(module => ({ default: module.CustomerGroupsPage })))
+const HomePage = lazy(() => import('../pages/HomePage').then(module => ({ default: module.HomePage })))
+const RegistryPage = lazy(() => import('../pages/RegistryPage').then(module => ({ default: module.RegistryPage })))
+const ReportsPage = lazy(() => import('../pages/ReportsPage').then(module => ({ default: module.ReportsPage })))
+const VoucherHistoryPage = lazy(() => import('../pages/VoucherHistoryPage').then(module => ({ default: module.VoucherHistoryPage })))
+const VoucherLookupPage = lazy(() => import('../pages/VoucherLookupPage').then(module => ({ default: module.VoucherLookupPage })))
 
 function ProtectedLayout() {
   return <ProtectedRoute><Outlet /></ProtectedRoute>
@@ -84,5 +87,7 @@ const portalRoutes = createRoutes(true)
 const pageTestRoutes = createRoutes(false)
 
 export function PortalRoutes({ guarded = true }: { guarded?: boolean }) {
-  return useRoutes(guarded ? portalRoutes : pageTestRoutes)
+  const { pathname } = useLocation()
+  const content = useRoutes(guarded ? portalRoutes : pageTestRoutes)
+  return <RouteContent key={pathname}>{content}</RouteContent>
 }

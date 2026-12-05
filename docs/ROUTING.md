@@ -38,7 +38,7 @@ A 404 é uma tela da SPA, não uma alteração de status HTTP do servidor. Como 
 
 ## Escopo e validação
 
-Spec: `docs/specs/completed/US-043-roteamento-portal.md`. A dependência `react-router` deixa de estar sem uso, resolvendo F-11 sem removê-la. F-09 (code-splitting) e as demais correções da auditoria permanecem tarefas separadas.
+Spec: `docs/specs/completed/US-043-roteamento-portal.md`. A dependência `react-router` deixa de estar sem uso, resolvendo F-11 sem removê-la. F-09 (code-splitting) é tratado na US-044, documentada em PERFORMANCE.md; as demais correções da auditoria continuam separadas.
 
 O `npm ci --ignore-scripts` sincronizou apenas node_modules com o lockfile já existente (Vitest 4.1.12/Vite 7.3.8); package.json, package-lock.json e configuração de hooks não foram alterados. A instalação apontou incompatibilidade de engine com o Node 23.3.0 local e dois alertas de severidade alta nas dependências travadas. Não foi aplicado audit fix nesta task. Preferir um runtime suportado pelo projeto para desenvolvimento/CI.
 
@@ -52,3 +52,6 @@ Referência: [React Router — Routing](https://reactrouter.com/7.18.7/start/dec
 - npm run build: aprovado; permanecem avisos de anotação PURE do Zod e bundle maior que 500 kB.
 - git diff --check: aprovado.
 - Quatro arquivos de testes de campanhas usam o relógio determinístico de src/test/campaignClock.ts; a passagem de 01/12/2026 havia causado 63 falhas na primeira rodada. A validação de vigência em produção permanece inalterada.
+
+## Carregamento sob demanda — US-044
+As 12 páginas internas da tabela usam React.lazy/import(). Login e 404 permanecem imediatos. RouteContent fornece loading e recuperação de falha de chunk, com reset por pathname; regras de sessão, papel e Guid permanecem antes de renderizar páginas protegidas. O helper de Guid é leve, sem importar o serviço inteiro do wizard. Veja PERFORMANCE.md.

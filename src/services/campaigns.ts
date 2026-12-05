@@ -1,4 +1,5 @@
 import axios from 'axios'
+export { isCampaignGuid } from './campaignId'
 import { api } from './api'
 import { ApiProblemError, problemMessage, toProblemError } from './problemDetails'
 import { newCampaignBenefits, parseDiscount, parseProductCodes } from '../data/campaignBenefits'
@@ -265,7 +266,6 @@ export async function loadHomeFromSession(networkId: string | null): Promise<Hom
   return toHomeOverview(await fetchNetworkCampaigns(networkId))
 }
 
-const guidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const genericSaveMessage = 'Não foi possível registrar a campanha. Seus dados continuam nesta tela; tente novamente.'
 
 /** Complemento da mensagem quando a campanha já existe na API e a gravação parou numa etapa (US-041, F-07). */
@@ -279,10 +279,6 @@ function partialSaveError(problem: Error, step: string): Error {
   return problem instanceof ApiProblemError ? new ApiProblemError(message, problem.codes) : new Error(message)
 }
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
-
-export function isCampaignGuid(value: string) {
-  return guidPattern.test(value)
-}
 
 export interface CampaignPersistInput {
   groupIds?: readonly string[]

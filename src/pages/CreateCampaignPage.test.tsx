@@ -34,18 +34,18 @@ describe('Criação de campanha', () => {
   it('navega da listagem e mantém o login acessível', async () => {
     window.history.replaceState(null, '', '/campanhas')
     const user = setup()
-    await user.click(screen.getByRole('button', { name: 'Nova campanha' }))
+    await user.click(await screen.findByRole('button', { name: 'Nova campanha' }))
     expect(window.location.pathname).toBe('/campanhas/nova')
-    expect(screen.getByRole('heading', { name: 'Criar nova campanha' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Criar nova campanha' })).toBeVisible()
     await user.click(within(screen.getByRole('navigation', { name: 'Caminho' })).getByRole('link', { name: 'Campanhas' }))
     expect(screen.getByRole('heading', { name: 'Gerenciamento de Campanhas' })).toBeVisible()
     act(() => { window.history.pushState(null, '', '/'); window.dispatchEvent(new PopStateEvent('popstate')) })
     expect(screen.getByRole('heading', { name: 'Bem-vindo de volta!' })).toBeVisible()
   })
 
-  it('abre a URL diretamente e mostra campos, datas e etapa atual', () => {
+  it('abre a URL diretamente e mostra campos, datas e etapa atual', async () => {
     setup()
-    expect(screen.getByRole('textbox', { name: 'Nome da campanha' })).toBeRequired()
+    expect(await screen.findByRole('textbox', { name: 'Nome da campanha' })).toBeRequired()
     expect(screen.getByLabelText('Início da vigência')).toHaveValue(localDateTimeValue())
     expect(screen.getByLabelText('Fim da vigência')).toHaveValue('')
     expect(screen.getByRole('spinbutton', { name: 'Duração' })).toHaveValue(30)

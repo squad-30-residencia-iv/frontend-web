@@ -30,12 +30,13 @@ afterEach(() => window.history.replaceState(null, '', '/'))
 
 type MockEmail = 'admin@portal.dev' | 'analista@portal.dev' | 'gestor@portal.dev'
 
-function renderRegistry(email: MockEmail = 'admin@portal.dev') {
+async function renderRegistry(email: MockEmail = 'admin@portal.dev') {
   const user = mockUsers[email].user
   localStorage.setItem(TOKEN_KEY, generateMockJwt(user, 3600))
   localStorage.setItem(USER_KEY, JSON.stringify(user))
   window.history.pushState({}, '', '/cadastros')
   render(<AuthProvider><App /><FeedbackProvider /></AuthProvider>)
+  await screen.findByRole('heading', { level: 1, name: 'Cadastros' }, { timeout: 5000 })
   return userEvent.setup()
 }
 
@@ -68,7 +69,7 @@ async function fillAndSubmit(user: ReturnType<typeof userEvent.setup>, dialogNam
 describe('Cadastros: hierarquia', () => {
   it('lista redes, regiões da rede e lojas da região, com o status visível', async () => {
     registryState.regions.push({ id: 'region-north', networkId: mockNetworkId, name: 'Norte', isActive: false, createdAt: '2026-09-01T12:00:00Z' })
-    const user = renderRegistry()
+    const user = await renderRegistry()
 
     expect(screen.getByRole('heading', { level: 1, name: 'Cadastros' })).toBeVisible()
     expect(within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', { name: 'Cadastros' })).toHaveAttribute('aria-current', 'page')
@@ -92,7 +93,7 @@ describe('Cadastros: hierarquia', () => {
   })
 
   it('cria rede, região e loja com os canais; loja sem canal não é enviada', async () => {
-    const user = renderRegistry()
+    const user = await renderRegistry()
 
     await user.click(await within(column('Redes')).findByRole('button', { name: 'Nova rede' }))
     const networkDialog = await screen.findByRole('dialog', { name: 'Nova rede' })
@@ -124,7 +125,7 @@ describe('Cadastros: hierarquia', () => {
   })
 
   it('importa lojas em lote na região ativa, com os canais do lote', async () => {
-    const user = renderRegistry()
+    const user = await renderRegistry()
     await openItem(user, 'Redes', 'Rede Exemplo')
     await openItem(user, 'Regiões', 'Sudeste')
 
@@ -145,7 +146,7 @@ describe('Cadastros: hierarquia', () => {
   })
 
   it('inativar a rede pede confirmação, avisa a cascata e inativa regiões e lojas', async () => {
-    const user = renderRegistry()
+    const user = await renderRegistry()
     await openItem(user, 'Redes', 'Rede Exemplo')
     await openItem(user, 'Regiões', 'Sudeste')
     await rowOf('Lojas', 'Loja Centro')
@@ -171,7 +172,7 @@ describe('Cadastros: hierarquia', () => {
   })
 
   it('nome repetido mostra o detail dentro do formulário, sem fechar', async () => {
-    const user = renderRegistry()
+    const user = await renderRegistry()
     await user.click(await within(column('Redes')).findByRole('button', { name: 'Nova rede' }))
     const dialog = await fillAndSubmit(user, 'Nova rede', { Nome: 'Rede Exemplo' })
 
@@ -182,7 +183,7 @@ describe('Cadastros: hierarquia', () => {
   })
 
   it('valida o formulário antes de enviar e leva o foco ao campo', async () => {
-    const user = renderRegistry()
+    const user = await renderRegistry()
     await user.click(await within(column('Redes')).findByRole('button', { name: 'Nova rede' }))
     const dialog = await fillAndSubmit(user, 'Nova rede', { 'Fuso horário': 'Lua/Base' })
 
@@ -200,7 +201,7 @@ describe('Cadastros: hierarquia', () => {
         ? HttpResponse.json({ status: 500, detail: 'Serviço indisponível.', code: 'INTERNAL_ERROR' }, { status: 500 })
         : HttpResponse.json(registryState.networks)
     }))
-    const user = renderRegistry()
+    const user = await renderRegistry()
 
     expect(await within(column('Redes')).findByRole('heading', { name: 'Não foi possível carregar as redes' })).toBeVisible()
     expect(within(column('Redes')).getByText('Serviço indisponível.')).toBeVisible()
@@ -211,7 +212,7 @@ describe('Cadastros: hierarquia', () => {
 
 describe('Cadastros: catálogo', () => {
   it('edita uma categoria e cria um produto nela', async () => {
-    const user = renderRegistry()
+    const user = await renderRegistry()
     await user.click(screen.getByRole('tab', { name: 'Catálogo' }))
 
     await user.click(within(await rowOf('Categorias', 'Papelaria')).getByRole('button', { name: 'Editar categoria Papelaria' }))
@@ -232,7 +233,7 @@ describe('Cadastros: catálogo', () => {
   })
 
   it('inativar a categoria inativa os produtos; reativar o produto com a categoria inativa mostra o detail', async () => {
-    const user = renderRegistry()
+    const user = await renderRegistry()
     await user.click(screen.getByRole('tab', { name: 'Catálogo' }))
     await openItem(user, 'Categorias', 'Papelaria')
     await rowOf('Produtos', 'Caderno')
@@ -256,7 +257,7 @@ describe('Cadastros: catálogo', () => {
   })
 
   it('importa produtos em lote na categoria ativa e recusa código já cadastrado', async () => {
-    const user = renderRegistry()
+    const user = await renderRegistry()
     await user.click(screen.getByRole('tab', { name: 'Catálogo' }))
     await openItem(user, 'Categorias', 'Papelaria')
 
@@ -283,7 +284,7 @@ describe('Cadastros: catálogo', () => {
   })
 
   it('recusa lista inválida antes de enviar e desabilita o lote com a categoria inativa', async () => {
-    const user = renderRegistry()
+    const user = await renderRegistry()
     await user.click(screen.getByRole('tab', { name: 'Catálogo' }))
     await openItem(user, 'Categorias', 'Papelaria')
 
@@ -307,7 +308,7 @@ describe('Cadastros: catálogo', () => {
 describe('Cadastros: acesso', () => {
   it.each<MockEmail>(['analista@portal.dev', 'gestor@portal.dev'])('%s não vê a seção e, pela URL, vê acesso restrito', async email => {
     const get = vi.spyOn(api, 'get')
-    renderRegistry(email)
+    await renderRegistry(email)
 
     expect(await screen.findByRole('heading', { name: 'Acesso restrito' })).toBeVisible()
     expect(within(screen.getByRole('navigation', { name: 'Principal' })).queryByRole('link', { name: 'Cadastros' })).not.toBeInTheDocument()
