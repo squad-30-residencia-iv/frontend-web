@@ -25,7 +25,7 @@ export function formatPercent(value: number | null, fractionDigits = 1): string 
 }
 
 export function formatCurrency(value: number | null): string {
-  return value === null ? emptyValue : currencyFormat.format(value).replace(/ /g, ' ')
+  return value === null ? emptyValue : currencyFormat.format(value).replace(/\u00a0/g, ' ')
 }
 
 const csvNumber = (value: number | null, fractionDigits = 0) => value === null

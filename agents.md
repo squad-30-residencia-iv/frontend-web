@@ -51,6 +51,8 @@ Qualquer assistente que iniciar uma sessão deve seguir este fluxo:
   npm run verify
   ```
 
+O verify executa TypeScript, ESLint (zero avisos) e testes. Configuração em eslint.config.js; não suprimir regras de hooks para contornar dependências. Detalhes em docs/FRONTEND_LINT.md.
+
 ### [Skill] Padrão de Estilização e Componentes
 
 - Usar classes CSS semânticas em kebab-case no JSX, com estilos em arquivos CSS ao lado da página ou componente e importados por ele. Este é o padrão para novas telas e refatorações.

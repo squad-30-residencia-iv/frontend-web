@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Copy, Info, SquarePen } from 'lucide-react'
 import { PageHeader } from '../components/shared/PageHeader'
 import { PortalLayout } from '../components/layout/PortalLayout'
@@ -40,8 +40,8 @@ export function CampaignDetailsPage({ campaignId, actorRole }: CampaignDetailsPa
   const role = actorRole ?? null
   const feedback = useFeedback()
   const fromApi = isCampaignGuid(campaignId)
-  const revision = useSyncExternalStore(subscribeCampaigns, getCampaignRevision)
-  const localDetails = useMemo(() => fromApi ? null : getCampaignDetails(campaignId), [campaignId, fromApi, revision])
+  useSyncExternalStore(subscribeCampaigns, getCampaignRevision)
+  const localDetails = fromApi ? null : getCampaignDetails(campaignId)
   const [remoteDetails, setRemoteDetails] = useState<CampaignDetails | null>(null)
   const [remotePhase, setRemotePhase] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading')
   const [attempt, setAttempt] = useState(0)

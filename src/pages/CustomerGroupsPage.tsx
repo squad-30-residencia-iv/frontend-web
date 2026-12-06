@@ -195,7 +195,7 @@ function CustomerGroupsWorkspace() {
     >
       <form id="customer-group-create" className="customer-groups-form" onSubmit={event => void createGroup(event)}>
         {formError && <FeedbackAlert type="error" title="Não foi possível salvar." description={formError} />}
-        <Input label="Nome" value={name} onChange={setName} isRequired autoFocus />
+        <Input label="Nome" value={name} onChange={setName} isRequired />
       </form>
     </Modal>
 

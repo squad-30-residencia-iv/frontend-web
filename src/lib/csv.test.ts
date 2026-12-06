@@ -16,7 +16,7 @@ describe('CSV compartilhado', () => {
   })
 
   it.each(['á', '\uFEFFá'])('inclui um único BOM e libera recursos se o clique falha: %s', content => {
-    const create = vi.fn((_blob: Blob) => 'blob:csv')
+    const create = vi.fn<(blob: Blob) => string>(() => 'blob:csv')
     const revoke = vi.fn()
     vi.stubGlobal('URL', class extends URL {
       static createObjectURL = create

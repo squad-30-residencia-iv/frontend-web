@@ -172,7 +172,7 @@ export const campaignInformationSchema = createFormSchema(
   information => collectCampaignInformationErrors({ information }),
 )
 
-export function validateCampaignInformation(value: CampaignDraft, options: CampaignInformationOptions = {}): CampaignInformationErrors {
+export function validateCampaignInformation(value: Pick<CampaignDraft, 'information'>, options: CampaignInformationOptions = {}): CampaignInformationErrors {
   if (options.requireFutureStart === false) return collectCampaignInformationErrors(value, options)
   return formErrors(campaignInformationSchema, value.information)
 }

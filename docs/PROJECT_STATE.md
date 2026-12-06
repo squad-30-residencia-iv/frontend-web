@@ -1,6 +1,6 @@
 # 🧠 Estado Atual do Frontend (Project State)
 
-> Atualizado em 2026-12-05 (US-047: responsabilidades e helpers, F-17/F-18; preservadas US-043 a US-046). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
+> Atualizado em 2026-12-06 (US-048: lint no CI e higiene, F-19/F-24; preservadas US-043 a US-047). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
 
 ---
 
@@ -25,6 +25,8 @@ O que o portal faz hoje:
 
 ## 🚧 Tarefas em Andamento
 
+- [x] US-048 / F-19 e F-24: ESLint com TypeScript, hooks e a11y integrado ao verify/CI; correções sem suprimir regras de hooks; arquivo acidental removido. React Router atualizado para 7.18.7 para a auditoria de produção do CI. Verify aprovado: tipos, lint e 535 testes/58 arquivos; build aprovado; auditoria de produção sem alertas. Spec completed/US-048-lint-ci-higiene.md; doc FRONTEND_LINT.md (limitações de ESLint 9 e ws de desenvolvimento).
+
 - [x] US-047 / F-17 e F-18: serviço de campanhas separado com fachada compatível; hooks de wizard/edição e aplicações, reducer do formulário e painéis do detalhe extraídos. Guard, Guid, ProblemDetails e CSV compartilhados. Verify: 535 testes/58 arquivos aprovados; build aprovado. Spec completed/US-047-responsabilidades-e-helpers.md; doc FRONTEND_MODULES.md.
 
 - [x] US-046 / F-21 e F-22: cálculos do resumo memoizados; lojas com cache por rede/sessão por 30 segundos, invalidação cadastral e concorrência máxima de quatro regiões. Backend ainda exige regionId, então o N+1 inicial permanece documentado. Verify aprovado: 516 testes/54 arquivos; build aprovado. Spec completed/US-046-desempenho-wizard-catalogo.md; doc PERFORMANCE.md.
@@ -36,7 +38,7 @@ O que o portal faz hoje:
 - [x] US-043 / F-10 e F-11: React Router v7 em uso, tabela declarativa, guards e Guid preservados, 404 pública, helpers sem popstate sintético e estado da Auditoria compatível. Verify: 484 testes/51 arquivos aprovados com Vitest 4.1.12; build aprovado com Vite 7.3.8. Fixtures de tempo em quatro arquivos agora usam relógio determinístico. Spec `completed/US-043-roteamento-portal.md`; doc `ROUTING.md`.
 
 - [x] US-039 / issue #61 (F-08 e F-03 da auditoria, fatia 3 da fila alinhada em 2026-11-30): `ProtectedRoute` com hooks no topo e fechada sem `AuthProvider`; `/campanhas/:id` e `/editar` só com Guid ("Campanha não encontrada" sem chamar a API); ids codificados nas URLs da API. Spec `completed/US-039-rota-protegida-e-id-da-campanha.md`.
-- [ ] Issue #61, o que ainda falta: o arquivo `tatus --short` (F-24, para depois). O F-16 entrou pela US-040 (#71), com o período seguindo a regra do #68.
+- [x] Issue #61 / F-24: arquivo `tatus --short` removido na US-048. O F-16 entrou pela US-040 (#71), com o período seguindo a regra do #68.
 - [x] US-041 (F-07 da auditoria, fatia 4): se um `PUT` do rascunho falha depois de a campanha existir, a mensagem diz que o rascunho já está na lista, em que etapa a gravação parou e que salvar de novo completa. Spec `completed/US-041-rascunho-gravado-pela-metade.md`.
 - [x] US-042 (F-06 da auditoria, fatia 4): `vitest` 3.2.7 → 4.1.12 e `vite` 7.3.6 → 7.3.8, mais `npm audit fix`; `npm audit` sem alertas. Spec `completed/US-042-dependencias-vite-vitest.md`.
 - [x] US-040 / issue #61 (F-16 da auditoria, fatia 4): os cards de resumo da listagem perderam as variações fictícias (`+4.8%`...). O período de 2024 segue a regra do PR #68 (oculto na sessão real). Spec `completed/US-040-indicadores-sem-variacao-ficticia.md`.

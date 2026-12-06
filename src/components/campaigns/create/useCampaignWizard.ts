@@ -73,9 +73,9 @@ export function useCampaignWizard(campaignId?: string) {
   const information = draft.information
   const serializedDraft = useMemo(() => JSON.stringify(draft), [draft])
   const dirty = serializedDraft !== savedDraft || batchSelection !== null
-  const basicInformationComplete = useMemo(() => Object.keys(validateCampaignInformation(draft, {
+  const basicInformationComplete = useMemo(() => Object.keys(validateCampaignInformation({ information }, {
     requireFutureStart: informationOptions.requireFutureStart && step === 1,
-  })).length === 0, [draft.information, informationOptions, step])
+  })).length === 0, [information, informationOptions, step])
 
   useEffect(() => {
     const heading = formRef.current?.querySelector<HTMLElement>('h2')

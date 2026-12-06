@@ -153,7 +153,6 @@ export function RegistryFormModal({ request, isPending, errorMessage, onSubmit, 
         maxLength={maxCode}
         isRequired
         validationBehavior="aria"
-        autoFocus
         isDisabled={isPending}
         errorMessage={errors.code}
         description={`Até ${maxCode} caracteres.`}
@@ -165,7 +164,6 @@ export function RegistryFormModal({ request, isPending, errorMessage, onSubmit, 
         maxLength={nameMaxLength}
         isRequired
         validationBehavior="aria"
-        autoFocus={maxCode === undefined}
         isDisabled={isPending}
         errorMessage={errors.name}
       />
