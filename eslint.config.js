@@ -7,7 +7,7 @@ import globals from 'globals'
 export default tseslint.config(
   { ignores: ['node_modules/**', 'dist/**', 'coverage/**', 'public/mockServiceWorker.js'] },
   {
-    files: ['**/*.{js,ts,tsx}'],
+    files: ['**/*.{js,mjs,ts,tsx}'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
   },

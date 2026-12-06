@@ -11,7 +11,7 @@ Exceções específicas e justificadas da configuração:
 
 As correções preservam a memoização da informação do wizard (validador recebe apenas information), a assinatura das campanhas locais e a atualização por useSyncExternalStore. Campos de modais não forçam autoFocus; o modal gerencia o foco inicial e os formulários continuam focando erros de validação. Os checkboxes de escopos possuem nome acessível explícito. Sanitização de caminhos e substituição de espaços mantêm as regras anteriores.
 
-O workflow Standard executa npm ci, auditoria de dependências de produção com limite high, verify e build. A instalação deste bloco usou ignore-scripts para não reconfigurar o Git local. O prepare/hook de PROJECT_STATE será tratado no F-27.
+O workflow Standard executa npm ci, auditoria de dependências de produção com limite high, verify e build. A instalação deste bloco usou ignore-scripts para não reconfigurar o Git local. Na US-050, prepare foi removido: hooks são instalados explicitamente por npm run hooks:install; verify bloqueia falhas, enquanto PROJECT_STATE sem mudança apenas avisa.
 
 ESLint 9 foi mantido por compatibilidade declarada do eslint-plugin-jsx-a11y 6.10.2; não foi forçado peer dependency de ESLint 10. O npm informa descontinuação da série 9, portanto a migração depende de suporte do plugin. O CI usa Node 20; as ferramentas atuais exigem Node 20.19+ ou uma linha suportada como 22.13+. O Node 23.3 local emite avisos de engine já existentes; os comandos foram executados e verificados.
 

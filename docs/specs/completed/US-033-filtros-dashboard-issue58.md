@@ -1,4 +1,4 @@
-# US-033 — Filtros do dashboard/gerenciamento (issue #58)
+# US-033A — Filtros do dashboard/gerenciamento (issue #58)
 
 ## Escopo aprovado
 Implementar o pedido da issue #58: aplicar o padrão visual de Relatórios (referência Figma fornecida na conversa), com campos compactos, aplicar/limpar e chips. Preservar as regras distintas de Home, gerenciamento e Relatórios. Não alterar o backend, autenticação nem ciclo de campanhas.

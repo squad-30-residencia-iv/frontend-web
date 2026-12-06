@@ -1,6 +1,6 @@
 # Especificacao Tecnica: US-038 - Mascara de CPF nos grupos
 
-> Status: In Progress
+> Status: Completed
 > Historia de Usuario Relacionada: GH-083
 > Responsavel: squad
 > Data: 2026-11-30
@@ -29,12 +29,16 @@ export interface CustomerGroupMembers {
 
 ## 4. Checklist
 
-- [ ] 1. Cliente do GET
-- [ ] 2. Lista somente leitura no diálogo
-- [ ] 3. Textarea não recebe a máscara
-- [ ] 4. `npm run verify`
+- [x] 1. Cliente do GET
+- [x] 2. Lista somente leitura no diálogo
+- [x] 3. Textarea não recebe a máscara
+- [x] 4. `npm run verify`
 
 ## 5. Casos de teste
 
-- [ ] A lista gravada aparece mascarada
-- [ ] Salvar envia só o que foi digitado
+- [x] A lista gravada aparece mascarada
+- [x] Salvar envia só o que foi digitado
+
+## Reconciliação documental — US-050
+
+Código e testes existentes conferidos: auth.test.ts (guard sem profile.name), CreateCampaignPage.test.tsx/campaignBenefits.test.ts/campaigns.test.ts (códigos e 422) ou CustomerGroupsPage.test.tsx (máscaras somente leitura e lista nova vazia), conforme esta funcionalidade. Encerramento documental validado pelo verify final da US-050 (545 testes/59 arquivos); nenhum contrato do backend alterado.

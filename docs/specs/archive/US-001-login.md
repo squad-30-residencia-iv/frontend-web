@@ -1,6 +1,8 @@
+> Arquivada: versão substituída. Consulte o [índice de specs](../README.md) e o [estado vigente](../../PROJECT_STATE.md); checklists abaixo são históricos.
+
 # Especificação Técnica: US-001 — Login Portal Campanhas
 
-> Status: In Progress
+> Status: Archived
 > Responsável: Lavínia Mota
 > Data: 2026-09-27
 > Autorização: usuário solicitou criar a base existente e, em seguida, a tela.

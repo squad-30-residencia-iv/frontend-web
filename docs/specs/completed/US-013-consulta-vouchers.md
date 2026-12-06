@@ -1,4 +1,4 @@
-# US-013 — Consulta de Vouchers
+# US-013A — Consulta de Vouchers
 
 Implementar /vouchers conforme imagem com PortalLayout, PageHeader (subtítulo opcional), cards, filtros aplicados por Filtrar, busca por código/cliente, tabela, badges, menu de histórico e paginação de sete itens. Mocks tipados separados do carregador local injetável; estados loading/error/success/empty e retry. Histórico apenas destino com aviso provisório, sem implementação da consulta de movimentações.
 

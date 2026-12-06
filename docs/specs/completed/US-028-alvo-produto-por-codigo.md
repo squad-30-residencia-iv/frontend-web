@@ -1,6 +1,6 @@
 # Especificacao Tecnica: US-028 - Alvo de produto por codigo
 
-> Status: In Progress
+> Status: Completed
 > Historia de Usuario Relacionada: GH-068 / pedido do cliente (lista de codigos de produto do satelite)
 > Responsavel: Danilo Araujo
 > Data: 2026-11-23
@@ -40,20 +40,24 @@ export function parseProductCodes(text: string): string[]
 
 ## 4. Checklist de Implementacao
 
-- [ ] 1. Spec
-- [ ] 2. Tipos, parse, validacao (pelo menos um id ou codigo; teto 1.000)
-- [ ] 3. Textarea no modo Produto; seletor permanece
-- [ ] 4. `itemBody` uniao; reabrir `productCode` + ids do catalogo
-- [ ] 5. `codes` no ProblemDetails / tela
-- [ ] 6. Revisao lista códigos
-- [ ] 7. Testes e `npm run verify`
-- [ ] 8. PROJECT_STATE e tarefas futuras fora deste ponto
+- [x] 1. Spec
+- [x] 2. Tipos, parse, validacao (pelo menos um id ou codigo; teto 1.000)
+- [x] 3. Textarea no modo Produto; seletor permanece
+- [x] 4. `itemBody` uniao; reabrir `productCode` + ids do catalogo
+- [x] 5. `codes` no ProblemDetails / tela
+- [x] 6. Revisao lista códigos
+- [x] 7. Testes e `npm run verify`
+- [x] 8. PROJECT_STATE e tarefas futuras fora deste ponto
 
 ## 5. Casos de Teste Essenciais
 
-- [ ] Parse: quebra de linha, virgula, `;`, trim, unicidade case-insensitive
-- [ ] Produto so com seletor avanca; so com codigos avanca; sem nenhum recusa
-- [ ] Mais de 1.000 apos uniao recusa
-- [ ] Save envia `productCode` sem `productId` nos colados; overlap vira so codigo
-- [ ] Reabrir preenche `productCodes` a partir de `productCode`
-- [ ] 422 com `codes` aparece na mensagem
+- [x] Parse: quebra de linha, virgula, `;`, trim, unicidade case-insensitive
+- [x] Produto so com seletor avanca; so com codigos avanca; sem nenhum recusa
+- [x] Mais de 1.000 apos uniao recusa
+- [x] Save envia `productCode` sem `productId` nos colados; overlap vira so codigo
+- [x] Reabrir preenche `productCodes` a partir de `productCode`
+- [x] 422 com `codes` aparece na mensagem
+
+## Reconciliação documental — US-050
+
+Código e testes existentes conferidos: auth.test.ts (guard sem profile.name), CreateCampaignPage.test.tsx/campaignBenefits.test.ts/campaigns.test.ts (códigos e 422) ou CustomerGroupsPage.test.tsx (máscaras somente leitura e lista nova vazia), conforme esta funcionalidade. Encerramento documental validado pelo verify final da US-050 (545 testes/59 arquivos); nenhum contrato do backend alterado.

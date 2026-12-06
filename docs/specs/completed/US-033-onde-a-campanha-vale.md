@@ -1,4 +1,4 @@
-# Especificacao Tecnica: US-033 - Onde a campanha vale (clareza do escopo)
+# Especificacao Tecnica: US-033B - Onde a campanha vale (clareza do escopo)
 
 > Status: Completed
 > Historia de Usuario Relacionada: frontend-web#60 — Escopo mais claro: "onde a campanha vale" (front)

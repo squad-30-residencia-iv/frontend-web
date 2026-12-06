@@ -1,4 +1,4 @@
-# Especificacao Tecnica: US-018 - Campanhas da rede na Home e na listagem
+# Especificacao Tecnica: US-018A - Campanhas da rede na Home e na listagem
 
 > Status: Completed
 > Historia de Usuario Relacionada: US-01.9 (consultar campanhas)

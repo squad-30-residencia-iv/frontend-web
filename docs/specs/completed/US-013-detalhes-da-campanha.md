@@ -1,4 +1,4 @@
-# Especificação Técnica: US-013 - Detalhes da campanha
+# Especificação Técnica: US-013B - Detalhes da campanha
 > Status: Completed
 > História de Usuário Relacionada: [colar o link da issue]
 > Responsável: [seu nome, de git config user.name]

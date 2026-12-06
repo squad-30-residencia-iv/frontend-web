@@ -1,4 +1,4 @@
-# US-016 — Gerenciamento de Aplicações Satélite
+# US-016A — Gerenciamento de Aplicações Satélite
 
 Implementar módulo exclusivo para Administradores de gerenciamento de aplicações satélite vinculadas às redes de varejo.
 

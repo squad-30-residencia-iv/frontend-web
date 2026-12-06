@@ -1,4 +1,4 @@
-# US-012 — PageHeader global (issue #12)
+# US-012B — PageHeader global (issue #12)
 
 Criar componente compartilhado com breadcrumb configurável, título e slot opcional de ação. Aplicar à listagem/criação de campanhas e páginas provisórias de Auditoria, Vouchers e Relatórios. Preservar confirmação de saída do wizard e comportamento de links modificados. Home mantém HomeGreeting; login sem PageHeader. Sem inventar exportação de histórico para Auditoria ainda provisória.
 
