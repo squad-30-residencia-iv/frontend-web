@@ -9,3 +9,11 @@ A identidade vem exclusivamente da sessão. Sem usuário, a Home mostra “Olá!
 Os campos do login recebem strings do HeroUI. Refs dos inputs nativos direcionam o foco ao primeiro campo inválido; não há busca global por seletores. Mantidos validação, tratamento de erros e bloqueio durante envio.
 
 Nenhuma mudança no backend, contrato HTTP, expiração do JWT ou logout remoto faz parte deste bloco. A autorização final continua sendo responsabilidade da API.
+
+## Estilos — F-23 / US-049
+
+LoginPage, Brand e CampaignIllustration usam classes semânticas e CSS adjacente. As superfícies próprias do login ficam nos tokens `--color-login-*` do tema; ícone e destaque usam `--color-brand`, compartilhado com o portal. O SVG extraído na US-044 foi preservado.
+
+Mantidos o breakpoint de 48rem, a divisão desktop 49,4%/50,6%, o formulário e a ilustração oculta em telas menores. O texto auxiliar passa a 0,875rem (14px com raiz de 16px) e a assinatura da marca tem mínimo de 0,75rem. Títulos admitem quebra de palavras ao ampliar texto. Aplicações e a mensagem de acesso negado também usam classes no lugar de inline.
+
+Os testes validam o comportamento; o build valida a compilação dos estilos. Tokens e classes foram conferidos no CSS de produção. A inspeção visual desktop/mobile não foi realizada: o host de navegador retornou indisponibilidade. Isso não constitui comprovação visual de responsividade ou conformidade WCAG.

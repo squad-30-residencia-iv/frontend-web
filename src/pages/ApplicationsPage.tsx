@@ -67,11 +67,11 @@ export function ApplicationsPage(props: ApplicationsPageProps) {
           </article>
           <article className="applications-summary-card">
             <h2>Aplicações Ativas</h2>
-            <strong style={{ color: 'var(--success)' }}>{stats.active}</strong>
+            <strong className="applications-summary-active">{stats.active}</strong>
           </article>
           <article className="applications-summary-card">
             <h2>Aplicações Inativas</h2>
-            <strong style={{ color: 'var(--muted)' }}>{stats.inactive}</strong>
+            <strong className="applications-summary-inactive">{stats.inactive}</strong>
           </article>
         </section>
 

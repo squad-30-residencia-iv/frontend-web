@@ -1,6 +1,6 @@
 # 🧠 Estado Atual do Frontend (Project State)
 
-> Atualizado em 2026-12-06 (US-048: lint no CI e higiene, F-19/F-24; preservadas US-043 a US-047). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
+> Atualizado em 2026-12-06 (US-049: estilos do login e tokens, F-23; preservadas US-043 a US-048). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
 
 ---
 
@@ -24,6 +24,8 @@ O que o portal faz hoje:
 ---
 
 ## 🚧 Tarefas em Andamento
+
+- [x] US-049 / F-23: CSS semântico do login, marca e ilustração; tokens de cores e marca do portal; texto auxiliar em rem; inline removido de acesso negado e Aplicações. Verify aprovado: tipos, lint e 535 testes/58 arquivos; build e inspeção do CSS compilado aprovados. Spec completed/US-049-estilos-login-tokens.md. Conferência visual indisponível. Doc LOGIN_SESSION.md.
 
 - [x] US-048 / F-19 e F-24: ESLint com TypeScript, hooks e a11y integrado ao verify/CI; correções sem suprimir regras de hooks; arquivo acidental removido. React Router atualizado para 7.18.7 para a auditoria de produção do CI. Verify aprovado: tipos, lint e 535 testes/58 arquivos; build aprovado; auditoria de produção sem alertas. Spec completed/US-048-lint-ci-higiene.md; doc FRONTEND_LINT.md (limitações de ESLint 9 e ws de desenvolvimento).
 

@@ -1,0 +1,61 @@
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--color-brand-foreground);
+}
+
+.login-brand > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.login-brand-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-start-end-radius: 0.5rem;
+  border-end-end-radius: 0.5rem;
+  background: var(--color-brand);
+  box-shadow: 0 0 1.75rem color-mix(in srgb, var(--color-brand) 13%, transparent);
+}
+
+.login-brand-symbol {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.login-brand-title {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.login-brand-description {
+  margin-top: 0.125rem;
+  color: var(--color-login-brand-muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  letter-spacing: 0.025em;
+}
+
+@media (min-width: 48rem) {
+  .login-brand-icon {
+    width: clamp(2.125rem, 4.5vw, 3.375rem);
+    height: clamp(2.125rem, 4.5vw, 3.375rem);
+  }
+
+  .login-brand-title {
+    font-size: clamp(1rem, 2.05vw, 1.625rem);
+  }
+
+  .login-brand-description {
+    font-size: clamp(0.75rem, 1.35vw, 1rem);
+  }
+}
