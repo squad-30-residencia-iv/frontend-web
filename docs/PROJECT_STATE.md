@@ -1,5 +1,5 @@
 # Estado atual — Portal de Campanhas
-Atualizado em 2026-12-06. Fonte de navegação documental: [docs/README](README.md). Histórico anterior em [snapshot arquivado](archive/PROJECT_STATE-2026-12-06.md).
+Atualizado em 2026-12-06 (US-051). Fonte de navegação documental: [docs/README](README.md). Histórico anterior em [snapshot arquivado](archive/PROJECT_STATE-2026-12-06.md).
 
 ## Funcionamento vigente
 - React Router com rotas protegidas, 404 e páginas internas sob demanda; Home tem cabeçalho próprio. Papéis vêm da sessão, sem gestor padrão.
@@ -15,7 +15,7 @@ Atualizado em 2026-12-06. Fonte de navegação documental: [docs/README](README.
 - Login usa CSS semântico/tokens; fonte auxiliar ampliada. Inline de ProtectedRoute e Aplicações foi substituído por classes.
 
 ## Validação e processo
-- npm run verify executa tipos, lint sem avisos e testes; npm run build gera produção. Validação atual: 545 testes/59 arquivos, tipos, lint e build aprovados na US-050.
+- npm run verify executa tipos, lint sem avisos e testes; npm run build gera produção. Validação atual: 545 testes/59 arquivos, tipos, lint e build aprovados na US-051.
 - CI executa auditoria de produção, verify e build. Hooks locais são instalados explicitamente; falha técnica bloqueia, ausência de mudança documental apenas avisa (US-050 concluída).
 - agents.md é a única fonte de instruções. Índices de [specs](specs/README.md) e [código](CODE_MAP.md) são gerados; arquivos históricos não definem o comportamento atual.
 
@@ -26,10 +26,9 @@ Atualizado em 2026-12-06. Fonte de navegação documental: [docs/README](README.
 - Público Restricted e tags dependem de evolução acordada; não simular filtros ou funcionalidades ignoradas pela API.
 - Revisão visual desktop/mobile do login US-049 pendente: host do navegador indisponível; testes/build não comprovam equivalência visual.
 - Cadastros contra API real ainda precisam da conferência manual documentada; testes HTTP usam MSW.
-- ESLint 9 mantido por compatibilidade do plugin a11y; migração depende de suporte. Alerta ws transitivo de desenvolvimento documentado em [lint](FRONTEND_LINT.md); auditoria de produção sem alertas na US-048.
-- Regra CSS .campaign-change sem uso continua para limpeza futura; não alterada no bloco documental.
+- ESLint 9 mantido por compatibilidade do plugin a11y; migração depende de suporte. ws de desenvolvimento atualizado na US-051; auditoria completa sem alertas, conforme [lint](FRONTEND_LINT.md).
 
 ## Último bloco
-- US-050 / F-26 e F-27: reconciliação documental e hooks concluídos; sem alteração em telas, backend ou configuração Git local.
-- US-028, US-038 e nome na sessão reconciliados com código/testes e concluídos; versões substituídas arquivadas. Índice de specs registra os IDs canônicos.
+- US-051: atualização compatível do ws e remoção do CSS órfão campaign-change; verify/build aprovados e auditoria completa sem alertas; sem alteração de regras ou backend.
+- Blocos da lista inicial do Grupo 4 implementados; F-22 permanece mitigado no front e a revisão visual US-049 segue pendente. Demais achados do relatório completo não entram automaticamente neste escopo.
 - Próximas mudanças devem atualizar fatos/pendências relevantes, sem acrescentar diário a este arquivo. Consultar detalhes na spec e no PR.

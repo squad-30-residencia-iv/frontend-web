@@ -66,3 +66,4 @@ Completed registra entregas históricas, não substitui o [estado vigente](../PR
 | US-048 | [US-048-lint-ci-higiene.md](completed/US-048-lint-ci-higiene.md) | Entrega registrada |
 | US-049 | [US-049-estilos-login-tokens.md](completed/US-049-estilos-login-tokens.md) | Entrega registrada |
 | US-050 | [US-050-documentacao-e-hooks.md](completed/US-050-documentacao-e-hooks.md) | Entrega registrada |
+| US-051 | [US-051-fechamento-auditoria-front.md](completed/US-051-fechamento-auditoria-front.md) | Entrega registrada |

@@ -15,7 +15,7 @@ O workflow Standard executa npm ci, auditoria de dependências de produção com
 
 ESLint 9 foi mantido por compatibilidade declarada do eslint-plugin-jsx-a11y 6.10.2; não foi forçado peer dependency de ESLint 10. O npm informa descontinuação da série 9, portanto a migração depende de suporte do plugin. O CI usa Node 20; as ferramentas atuais exigem Node 20.19+ ou uma linha suportada como 22.13+. O Node 23.3 local emite avisos de engine já existentes; os comandos foram executados e verificados.
 
-A auditoria motivou o patch do React Router 7.18.4 para 7.18.7, sem mudar rotas ou API. A auditoria completa também apontou ws transitivo de desenvolvimento (<8.23); não é dependência de produção e não foi alterado neste bloco. A checagem do CI usa omit=dev. Não houve atualização forçada de dependências.
+A auditoria motivou o patch do React Router 7.18.4 para 7.18.7, sem mudar rotas ou API. Na US-051, o ws transitivo de desenvolvimento foi atualizado de 8.22.0 para 8.23.1, dentro da faixa ^8.18.0 aceita pelo jsdom; nenhuma dependência direta foi adicionada. A auditoria completa passou sem vulnerabilidades. A checagem do CI usa omit=dev. Não houve atualização forçada de dependências.
 
 O arquivo `tatus --short` continha somente saída acidental de git log e foi removido. Nenhuma regra genérica proíbe arquivos sem extensão, que podem ser legítimos.
 
