@@ -1010,6 +1010,7 @@ describe('Rascunho na API', () => {
     await continueToReview(user)
     expect(screen.getByText(/ficam só neste navegador/)).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Salvar campanha' }))
+    expect(await screen.findByRole('heading', { name: 'Gerenciamento de Campanhas' })).toBeVisible()
     expect(await screen.findByRole('link', { name: 'Campanha da API' })).toBeVisible()
   })
 

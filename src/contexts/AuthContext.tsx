@@ -85,10 +85,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
       setUser(current => JSON.stringify(current) === JSON.stringify(storedUser) ? current : storedUser)
       const remaining = remainingSessionMs() ?? 0
+      const maxDelay = 2_147_483_647
+      if (remaining > maxDelay) {
+        timer = setTimeout(() => revalidate(false), maxDelay)
+        return
+      }
       timer = setTimeout(() => {
         void logoutRequest()
         endSession(true)
-      }, Math.min(Math.max(remaining, 0), 2_147_483_647))
+      }, Math.max(remaining, 0))
     }
     const onStorage = (event: StorageEvent) => {
       if (event.storageArea === localStorage &&

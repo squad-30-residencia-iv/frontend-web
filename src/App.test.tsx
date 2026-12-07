@@ -105,9 +105,7 @@ describe('App - Rotas protegidas e Autenticação', () => {
     window.history.pushState({}, '', '/aplicacoes')
     renderApp()
 
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Aplicações Satélite' })).toBeVisible()
-    })
+    expect(await screen.findByRole('heading', { name: 'Aplicações Satélite' })).toBeVisible()
   })
 })
 
