@@ -236,7 +236,7 @@ describe('Detalhes da campanha: decisão na API', () => {
   })
 
   it('gestor aprova uma campanha com início futuro e ela fica agendada', async () => {
-    networkCampaigns[0].startsAt = '2026-12-01T08:00:00-03:00'
+    networkCampaigns[0].startsAt = '2026-12-20T08:00:00-03:00'
     networkCampaigns[0].endsAt = '2026-12-31T23:59:00-03:00'
     const { user, rerender } = renderDecision('analyst')
     await user.click(await screen.findByRole('button', { name: 'Submeter' }))

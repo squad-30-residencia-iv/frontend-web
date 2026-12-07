@@ -9,7 +9,7 @@ describe('MSW Auth Handlers', () => {
     })
 
     expect(res.status).toBe(200)
-    expect(res.data.token).toEqual(expect.any(String))
+    expect(res.data.token).toBeUndefined()
     expect(res.data.expiresIn).toBe(3600)
     expect(res.data.message).toBe('Autenticação realizada com sucesso.')
     expect(res.data.profile).toEqual({

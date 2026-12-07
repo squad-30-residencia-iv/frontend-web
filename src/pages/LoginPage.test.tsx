@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { AuthProvider } from '../contexts/AuthContext'
-import { TOKEN_KEY, USER_KEY } from '../services/tokenStorage'
+import { USER_KEY } from '../services/tokenStorage'
 import { LoginPage } from './LoginPage'
 
 function renderLoginPage() {
@@ -35,7 +35,7 @@ describe('LoginPage', () => {
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
 
     expect(screen.getByText('Informe seu e-mail.')).toBeVisible()
-    expect(localStorage.getItem(TOKEN_KEY)).toBeNull()
+    expect(localStorage.getItem('portal:auth:token')).toBeNull()
   })
 
   it('exibe erro de validação com formato de e-mail inválido', async () => {
@@ -60,10 +60,10 @@ describe('LoginPage', () => {
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('E-mail ou senha inválidos.')
     })
-    expect(localStorage.getItem(TOKEN_KEY)).toBeNull()
+    expect(localStorage.getItem('portal:auth:token')).toBeNull()
   })
 
-  it('CA1: login válido grava o token, guarda o perfil e redireciona', async () => {
+  it('CA1: login válido guarda o perfil sem JWT e redireciona', async () => {
     const user = userEvent.setup()
     renderLoginPage()
 
@@ -72,7 +72,7 @@ describe('LoginPage', () => {
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
 
     await waitFor(() => {
-      expect(localStorage.getItem(TOKEN_KEY)).toBeTruthy()
+      expect(localStorage.getItem('portal:auth:token')).toBeNull()
       expect(localStorage.getItem(USER_KEY)).toContain('analista@portal.dev')
       expect(window.location.pathname).toBe('/home')
     })

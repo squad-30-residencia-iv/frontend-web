@@ -5,9 +5,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '../contexts/AuthContext'
 import { mockUsers } from '../mocks/handlers/auth'
 import { networkCampaigns } from '../mocks/handlers/campaigns'
-import { generateMockJwt } from '../mocks/jwtUtils'
 import { server } from '../mocks/server'
-import { TOKEN_KEY, USER_KEY } from '../services/tokenStorage'
+import { signInForTest } from '../test/session'
 import { api } from '../services/api'
 import { CampaignManagementPage } from './CampaignManagementPage'
 
@@ -44,8 +43,7 @@ function mockList(options: { noTotal?: boolean; failPage?: boolean; wait?: numbe
 
 function setup(role = 'analista@portal.dev') {
   const profile = mockUsers[role].user
-  localStorage.setItem(TOKEN_KEY, generateMockJwt(profile, 3600))
-  localStorage.setItem(USER_KEY, JSON.stringify(profile))
+  signInForTest(role as 'analista@portal.dev' | 'gestor@portal.dev' | 'admin@portal.dev')
   render(<AuthProvider><CampaignManagementPage /></AuthProvider>)
   return { user: userEvent.setup(), networkId: profile.networkId }
 }
@@ -168,9 +166,7 @@ describe('Filtros de campanhas com API (issue #58)', () => {
 
   it('não refaz consultas ao renderizar novamente e cancela a leitura ao desmontar', async () => {
     const requests = mockList()
-    const profile = mockUsers['analista@portal.dev'].user
-    localStorage.setItem(TOKEN_KEY, generateMockJwt(profile, 3600))
-    localStorage.setItem(USER_KEY, JSON.stringify(profile))
+    signInForTest()
     const view = render(<AuthProvider><CampaignManagementPage /></AuthProvider>)
     await ready()
     expect(requests).toHaveLength(2)

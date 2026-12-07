@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import type { ApiCampaign, ApiCampaignScope } from '../../services/campaigns'
-import { parseMockJwt } from '../jwtUtils'
+import { actorFromRequest } from '../requestActor'
 
 type MockCampaign = ApiCampaign
 
@@ -172,8 +172,7 @@ function decide(id: string, action: 'submit' | 'approve' | 'reject', reason: str
 
 export const campaignHandlers = [
   ...(['pause', 'end'] as const).map(action => http.post(`*/api/v1/campaigns/:id/${action}`, ({ params, request }) => {
-    const token = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''
-    const actor = parseMockJwt(token)
+    const actor = actorFromRequest(request)
     if (!actor || actor.exp <= Date.now() / 1000) return problem(401, 'Autenticação necessária.', 'AUTH_UNAUTHENTICATED')
     if (actor.role !== 'analista' && actor.role !== 'gestor') return problem(403, 'Seu papel não permite esta operação.', 'AUTH_FORBIDDEN_ROLE')
     const campaign = findCampaign(String(params.id))

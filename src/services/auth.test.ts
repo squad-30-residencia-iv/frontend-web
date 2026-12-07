@@ -5,13 +5,13 @@ import { InvalidCredentialsError, loginRequest } from './auth'
 const analyst = mockUsers['analista@portal.dev'].user
 
 describe('auth service', () => {
-  it('loginRequest traduz token e profile para a sessão', async () => {
+  it('loginRequest traduz profile para a sessão sem JWT', async () => {
     const data = await loginRequest({
       email: 'analista@portal.dev',
       password: 'Analista@123',
     })
 
-    expect(data.token).toBeDefined()
+    expect(data).not.toHaveProperty('token')
     expect(data.expiresIn).toBe(3600)
     expect(data.user).toEqual({
       id: analyst.id,

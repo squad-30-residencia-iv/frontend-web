@@ -6,10 +6,8 @@ import { AuthProvider } from '../contexts/AuthContext'
 import { CreateCampaignPage } from './CreateCampaignPage'
 import { FeedbackProvider } from '../components/ui/FeedbackProvider'
 import { campaignDraftStorageKey, initialCampaignDraft, localDateTimeValue } from '../data/campaignDraft'
-import { generateMockJwt } from '../mocks/jwtUtils'
-import { mockUsers } from '../mocks/handlers/auth'
 import { api } from '../services/api'
-import { TOKEN_KEY, USER_KEY } from '../services/tokenStorage'
+import { signInForTest } from '../test/session'
 import { clearToasts } from '../test/clearToasts'
 import { http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
@@ -848,7 +846,7 @@ describe('Revisão geral', () => {
     expect(within(progress).getByText('Onde vale').closest('li')).toHaveTextContent('concluída')
     const information = screen.getByRole('region', { name: 'Informações' })
     expect(information).toHaveTextContent('Campanha de escopo')
-    expect(information).toHaveTextContent('01/12/2026 08:00 a 31/12/2026 23:59')
+     expect(information).toHaveTextContent('20/12/2026 08:00 a 31/12/2026 23:59')
     expect(information).toHaveTextContent('30 dias após a emissão')
     expect(information).not.toHaveTextContent('Toda a rede')
     const scope = screen.getByRole('region', { name: 'Onde a campanha vale' })
@@ -982,9 +980,7 @@ async function continueToReview(user: ReturnType<typeof userEvent.setup>) {
 
 describe('Rascunho na API', () => {
   it('avisa sobre teto sem suporte e mantém o rascunho sem iniciar gravação', async () => {
-    const analyst = mockUsers['analista@portal.dev'].user
-    localStorage.setItem(TOKEN_KEY, generateMockJwt(analyst, 3600))
-    localStorage.setItem(USER_KEY, JSON.stringify(analyst))
+    signInForTest()
     rememberDraft('Campanha com teto')
     const stored = JSON.parse(localStorage.getItem(campaignDraftStorageKey) ?? '{}')
     stored.benefits.maximumDiscount = '100,00'
@@ -1004,9 +1000,7 @@ describe('Rascunho na API', () => {
   })
 
   it('analista grava a campanha e a vê na listagem', async () => {
-    const analyst = mockUsers['analista@portal.dev'].user
-    localStorage.setItem(TOKEN_KEY, generateMockJwt(analyst, 3600))
-    localStorage.setItem(USER_KEY, JSON.stringify(analyst))
+    signInForTest()
     rememberDraft('Campanha da API')
     const user = userEvent.setup()
     render(<AuthProvider><App /><FeedbackProvider /></AuthProvider>)
@@ -1017,9 +1011,7 @@ describe('Rascunho na API', () => {
   })
 
   it('mostra os códigos recusados no 422 do PUT items', async () => {
-    const analyst = mockUsers['analista@portal.dev'].user
-    localStorage.setItem(TOKEN_KEY, generateMockJwt(analyst, 3600))
-    localStorage.setItem(USER_KEY, JSON.stringify(analyst))
+    signInForTest()
     rememberDraft('Campanha com código inválido')
     const stored = JSON.parse(localStorage.getItem(campaignDraftStorageKey) ?? '{}')
     stored.benefits.application = 'specific'
@@ -1042,9 +1034,7 @@ describe('Rascunho na API', () => {
   })
 
   it('administrador não chama a API', async () => {
-    const admin = mockUsers['admin@portal.dev'].user
-    localStorage.setItem(TOKEN_KEY, generateMockJwt(admin, 3600))
-    localStorage.setItem(USER_KEY, JSON.stringify(admin))
+    signInForTest('admin@portal.dev')
     rememberDraft('Campanha do administrador')
     const post = vi.spyOn(api, 'post')
     const user = userEvent.setup()

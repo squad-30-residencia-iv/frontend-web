@@ -5,7 +5,6 @@ import { delay, http, HttpResponse } from 'msw'
 import { App } from '../App'
 import { AuthProvider, AuthContext, type AuthContextValue } from '../contexts/AuthContext'
 import { mockUsers } from '../mocks/handlers/auth'
-import { generateMockJwt } from '../mocks/jwtUtils'
 import { server } from '../mocks/server'
 import { saveSession } from '../services/tokenStorage'
 import { ReportsPage } from './ReportsPage'
@@ -26,7 +25,7 @@ afterAll(() => vi.unstubAllGlobals())
 
 function setup(role: 'analista' | 'gestor' | 'admin' = 'analista') {
   const user = mockUsers[`${role}@portal.dev`].user
-  saveSession(generateMockJwt(user), user)
+  saveSession(user, 3600)
   return render(<AuthProvider><App /></AuthProvider>)
 }
 const ready = () => waitFor(() => expect(screen.getByRole('button', { name: 'Aplicar filtros' })).toBeEnabled(), { timeout: 5000 })

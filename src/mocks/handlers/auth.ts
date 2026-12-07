@@ -1,6 +1,5 @@
 import { delay, http, HttpResponse } from 'msw'
 import type { AuthUser, LoginCredentials, LoginResponse } from '../../services/auth.types'
-import { generateMockJwt } from '../jwtUtils'
 import { mockConfig } from '../mockConfig'
 
 export const mockUsers: Record<string, { user: AuthUser; password: string }> = {
@@ -37,7 +36,7 @@ export const mockUsers: Record<string, { user: AuthUser; password: string }> = {
 }
 
 export function resetAuthMockState() {
-  // O token não é revogado no servidor. Sair só apaga a sessão do navegador.
+  // Logout no MSW é 204; a revogação real é da API.
 }
 
 function problem(status: number, code: string, detail: string) {
@@ -70,7 +69,6 @@ export const authHandlers = [
 
     const expiresIn = 3600
     const response: LoginResponse = {
-      token: generateMockJwt(entry.user, expiresIn),
       expiresIn,
       message: 'Autenticação realizada com sucesso.',
       profile: {
@@ -84,4 +82,5 @@ export const authHandlers = [
 
     return HttpResponse.json(response, { status: 200 })
   }),
+  http.post('*/api/v1/auth/logout', () => new HttpResponse(null, { status: 204 })),
 ]

@@ -3,9 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { App } from './App'
 import { AuthProvider } from './contexts/AuthContext'
-import { generateMockJwt } from './mocks/jwtUtils'
-import { mockUsers } from './mocks/handlers/auth'
-import { TOKEN_KEY, USER_KEY } from './services/tokenStorage'
+import { USER_KEY } from './services/tokenStorage'
 import { server } from './mocks/server'
 import { signInForTest } from './test/session'
 
@@ -19,9 +17,6 @@ function recordCampaignRequests() {
   server.events.on('request:start', onRequest)
   return { paths, stop: () => server.events.removeListener('request:start', onRequest) }
 }
-
-const analystUser = mockUsers['analista@portal.dev'].user
-const adminUser = mockUsers['admin@portal.dev'].user
 
 function renderApp() {
   return render(
@@ -58,10 +53,8 @@ describe('App - Rotas protegidas e Autenticação', () => {
     })
   })
 
-  it('com token válido, renderiza a página protegida', async () => {
-    const validToken = generateMockJwt(analystUser, 3600)
-    localStorage.setItem(TOKEN_KEY, validToken)
-    localStorage.setItem(USER_KEY, JSON.stringify(analystUser))
+  it('com sessão válida, renderiza a página protegida', async () => {
+    signInForTest()
 
     window.history.pushState({}, '', '/home')
     renderApp()
@@ -73,11 +66,9 @@ describe('App - Rotas protegidas e Autenticação', () => {
     })
   })
 
-  it('CA3: clicar em Sair remove o token, encerra a sessão e retorna ao login', async () => {
+  it('CA3: clicar em Sair encerra a sessão e retorna ao login', async () => {
     const user = userEvent.setup()
-    const validToken = generateMockJwt(analystUser, 3600)
-    localStorage.setItem(TOKEN_KEY, validToken)
-    localStorage.setItem(USER_KEY, JSON.stringify(analystUser))
+    signInForTest()
 
     window.history.pushState({}, '', '/home')
     renderApp()
@@ -89,7 +80,7 @@ describe('App - Rotas protegidas e Autenticação', () => {
     await user.click(screen.getByRole('button', { name: 'Sair' }))
 
     await waitFor(() => {
-      expect(localStorage.getItem(TOKEN_KEY)).toBeNull()
+      expect(localStorage.getItem('portal:auth:token')).toBeNull()
       expect(localStorage.getItem(USER_KEY)).toBeNull()
       expect(window.location.pathname).toBe('/login')
       expect(screen.getByRole('heading', { name: 'Bem-vindo de volta!' })).toBeVisible()
@@ -97,9 +88,7 @@ describe('App - Rotas protegidas e Autenticação', () => {
   })
 
   it('rota /aplicacoes bloqueia acesso para perfil analista exibindo "Acesso não autorizado"', async () => {
-    const validToken = generateMockJwt(analystUser, 3600)
-    localStorage.setItem(TOKEN_KEY, validToken)
-    localStorage.setItem(USER_KEY, JSON.stringify(analystUser))
+    signInForTest()
 
     window.history.pushState({}, '', '/aplicacoes')
     renderApp()
@@ -111,9 +100,7 @@ describe('App - Rotas protegidas e Autenticação', () => {
   })
 
   it('rota /aplicacoes permite acesso para perfil administrador', async () => {
-    const validToken = generateMockJwt(adminUser, 3600)
-    localStorage.setItem(TOKEN_KEY, validToken)
-    localStorage.setItem(USER_KEY, JSON.stringify(adminUser))
+    signInForTest('admin@portal.dev')
 
     window.history.pushState({}, '', '/aplicacoes')
     renderApp()

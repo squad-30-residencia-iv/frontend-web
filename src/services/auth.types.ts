@@ -23,9 +23,8 @@ export interface UserProfile {
   networkId: string | null
 }
 
-/** Corpo da resposta de POST /api/v1/auth/login. */
+/** Corpo da resposta de POST /api/v1/auth/login. O JWT vai no cookie, não neste JSON. */
 export interface LoginResponse {
-  token: string
   expiresIn: number
   message: string
   profile: UserProfile
@@ -33,7 +32,6 @@ export interface LoginResponse {
 
 /** Sessão já traduzida para o portal. O nome exibido vem de `profile.name`. */
 export interface EstablishedSession {
-  token: string
   expiresIn: number
   user: AuthUser
 }
@@ -43,14 +41,6 @@ export interface ApiErrorBody {
   code?: string
   detail?: string
   message?: string
-}
-
-/** Claims do JWT lidos no cliente só para checar expiração. A assinatura NÃO é validada aqui. */
-export interface JwtPayload {
-  sub: string
-  /** Expiração, em segundos desde 1970 (epoch). */
-  exp: number
-  iat?: number
 }
 
 const USER_ROLES: readonly string[] = ['analista', 'gestor', 'administrador']
@@ -93,7 +83,6 @@ export function isUserProfile(value: unknown): value is UserProfile {
 export function isLoginResponse(value: unknown): value is LoginResponse {
   return (
     isRecord(value) &&
-    typeof value.token === 'string' &&
     typeof value.expiresIn === 'number' &&
     typeof value.message === 'string' &&
     isUserProfile(value.profile)

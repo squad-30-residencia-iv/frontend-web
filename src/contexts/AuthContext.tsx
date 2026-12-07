@@ -7,13 +7,15 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { useFeedback } from '../components/ui/useFeedback'
 import { setUnauthorizedHandler } from '../services/api'
-import { loginRequest } from '../services/auth'
+import { loginRequest, logoutRequest } from '../services/auth'
 import type { AuthUser, LoginCredentials } from '../services/auth.types'
 import {
   clearSession,
   getStoredUser,
-  getValidToken,
+  isSessionActive,
+  remainingSessionMs,
   saveSession,
 } from '../services/tokenStorage'
 import { replaceRoute } from '../navigation/replaceRoute'
@@ -42,9 +44,9 @@ export interface AuthProviderProps {
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
+  const feedback = useFeedback()
   const [user, setUser] = useState<AuthUser | null>(() => {
-    const validToken = getValidToken()
-    if (!validToken) {
+    if (!isSessionActive()) {
       clearSession()
       return null
     }
@@ -53,7 +55,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const [isLoading, setIsLoading] = useState(false)
 
-  // Registra o handler para 401 disparado pelos interceptores do Axios
+  const endSession = useCallback((expired: boolean) => {
+    clearSession()
+    setUser(null)
+    if (expired) {
+      feedback.warning({ title: 'Sessão expirada', description: 'Entre novamente para continuar.' })
+    }
+    replaceRoute('/login')
+  }, [feedback])
+
   useEffect(() => {
     setUnauthorizedHandler(() => {
       clearSession()
@@ -68,11 +78,29 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, [])
 
+  useEffect(() => {
+    if (!user) return
+    const remaining = remainingSessionMs()
+    if (remaining === null) {
+      endSession(true)
+      return
+    }
+    if (remaining <= 0) {
+      endSession(true)
+      return
+    }
+    const timer = window.setTimeout(() => {
+      void logoutRequest()
+      endSession(true)
+    }, remaining)
+    return () => window.clearTimeout(timer)
+  }, [user, endSession])
+
   const login = useCallback(async (credentials: LoginCredentials) => {
     setIsLoading(true)
     try {
       const response = await loginRequest(credentials)
-      saveSession(response.token, response.user)
+      saveSession(response.user, response.expiresIn)
       setUser(response.user)
 
       const searchParams = new URLSearchParams(window.location.search)
@@ -84,6 +112,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [])
 
   const logout = useCallback(async () => {
+    await logoutRequest()
     clearSession()
     setUser(null)
     replaceRoute('/login')
@@ -92,7 +121,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
-      isAuthenticated: Boolean(user && getValidToken()),
+      isAuthenticated: Boolean(user && isSessionActive()),
       isLoading,
       login,
       logout,

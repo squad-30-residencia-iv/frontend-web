@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import { parseMockJwt } from '../jwtUtils'
+import { actorFromRequest } from '../requestActor'
 
 interface MockGroup {
   id: string
@@ -22,8 +22,7 @@ function problem(status: number, detail: string, code: string) {
 }
 
 function forbidWrite(request: Request) {
-  const token = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''
-  const payload = token ? parseMockJwt(token) : null
+  const payload = actorFromRequest(request)
   if (!payload) return problem(401, 'Sessão inválida.', 'AUTH_UNAUTHORIZED')
   if (payload.role !== 'administrador') return problem(403, 'Seu perfil não pode alterar grupos.', 'AUTH_FORBIDDEN_ROLE')
   return null

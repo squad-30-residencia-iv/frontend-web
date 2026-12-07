@@ -34,7 +34,7 @@ export function localDateTimeValue(date = new Date()) {
 export const initialCampaignDraft: CampaignDraft = {
   information: {
     name: '',
-    start: '2026-12-01T08:00',
+    start: '2026-12-20T08:00',
     end: '2026-12-31T23:59',
     voucherModel: 'relative',
     voucherDurationDays: '30',

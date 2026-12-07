@@ -46,17 +46,25 @@ function toLoginError(error: unknown): Error {
   return new ApiError(GENERIC_MESSAGE)
 }
 
-/** POST /api/v1/auth/login. Traduz `token` e `profile` para a sessão do portal. */
+/** POST /api/v1/auth/login. Traduz `profile` para a sessão do portal; o JWT fica no cookie. */
 export async function loginRequest(credentials: LoginCredentials): Promise<EstablishedSession> {
   try {
     const { data } = await api.post<unknown>('/api/v1/auth/login', credentials)
     if (!isLoginResponse(data)) throw new ApiError('Resposta inesperada do servidor.')
     return {
-      token: data.token,
       expiresIn: data.expiresIn,
       user: toAuthUser(data.profile),
     }
   } catch (error) {
     throw toLoginError(error)
+  }
+}
+
+/** POST /api/v1/auth/logout. Revoga o jti e apaga o cookie. Falha de rede não impede sair da UI. */
+export async function logoutRequest(): Promise<void> {
+  try {
+    await api.post('/api/v1/auth/logout')
+  } catch {
+    // A sessão local some mesmo se o servidor já tiver recusado o cookie.
   }
 }

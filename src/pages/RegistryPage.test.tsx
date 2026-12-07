@@ -5,12 +5,10 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { App } from '../App'
 import { FeedbackProvider } from '../components/ui/FeedbackProvider'
 import { AuthProvider } from '../contexts/AuthContext'
-import { mockUsers } from '../mocks/handlers/auth'
 import { mockNetworkId, registryState } from '../mocks/handlers/registry'
-import { generateMockJwt } from '../mocks/jwtUtils'
 import { server } from '../mocks/server'
 import { api } from '../services/api'
-import { TOKEN_KEY, USER_KEY } from '../services/tokenStorage'
+import { signInForTest } from '../test/session'
 import { clearToasts } from '../test/clearToasts'
 
 // O indicador da aba anima com element.getAnimations, que o jsdom não tem.
@@ -31,9 +29,7 @@ afterEach(() => window.history.replaceState(null, '', '/'))
 type MockEmail = 'admin@portal.dev' | 'analista@portal.dev' | 'gestor@portal.dev'
 
 function renderRegistry(email: MockEmail = 'admin@portal.dev') {
-  const user = mockUsers[email].user
-  localStorage.setItem(TOKEN_KEY, generateMockJwt(user, 3600))
-  localStorage.setItem(USER_KEY, JSON.stringify(user))
+  signInForTest(email)
   window.history.pushState({}, '', '/cadastros')
   render(<AuthProvider><App /><FeedbackProvider /></AuthProvider>)
   return userEvent.setup()

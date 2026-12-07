@@ -4,11 +4,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { App } from '../App'
 import { AuthProvider } from '../contexts/AuthContext'
 import { FeedbackProvider } from '../components/ui/FeedbackProvider'
-import { generateMockJwt } from '../mocks/jwtUtils'
-import { mockUsers } from '../mocks/handlers/auth'
 import { networkCampaigns } from '../mocks/handlers/campaigns'
 import { server } from '../mocks/server'
-import { TOKEN_KEY, USER_KEY } from '../services/tokenStorage'
+import { signInForTest } from '../test/session'
 import { clearToasts } from '../test/clearToasts'
 
 const apiId = '0199e3a0-0000-7000-8000-000000000111'
@@ -22,9 +20,7 @@ afterEach(clearToasts)
 afterEach(() => window.history.replaceState(null, '', '/'))
 
 function signIn(email: 'analista@portal.dev' | 'gestor@portal.dev') {
-  const account = mockUsers[email].user
-  localStorage.setItem(TOKEN_KEY, generateMockJwt(account, 3600))
-  localStorage.setItem(USER_KEY, JSON.stringify(account))
+  signInForTest(email)
 }
 
 function open(path: string) {
