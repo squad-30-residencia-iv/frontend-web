@@ -4,6 +4,7 @@ import {
   createSatelliteApp,
   deactivateSatelliteApp,
   fetchSatelliteApps,
+  parseSatelliteApp,
   rotateSatelliteSecret,
 } from './satellite'
 
@@ -45,6 +46,28 @@ describe('satellite service', () => {
     const apps = await fetchSatelliteApps('net-001')
     const updated = apps.find(a => a.id === 'sat-001')
     expect(updated?.active).toBe(false)
+  })
+
+  it('parseSatelliteApp lê isActive e recusa o alias active sozinho', () => {
+    const parsed = parseSatelliteApp({
+      id: 'sat-x',
+      name: 'PDV',
+      clientId: 'pdv-x',
+      networkId: 'net-001',
+      scopes: ['campaigns:read'],
+      isActive: true,
+      createdAt: '2026-09-15T10:30:00Z',
+    })
+    expect(parsed?.active).toBe(true)
+    expect(parseSatelliteApp({
+      id: 'sat-x',
+      name: 'PDV',
+      clientId: 'pdv-x',
+      networkId: 'net-001',
+      scopes: ['campaigns:read'],
+      active: true,
+      createdAt: '2026-09-15T10:30:00Z',
+    })).toBeNull()
   })
 
   it('rotateSatelliteSecret gera novo segredo para a aplicação', async () => {

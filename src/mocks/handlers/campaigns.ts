@@ -180,7 +180,7 @@ export const campaignHandlers = [
     if (!campaign) return problem(404, 'Campanha não encontrada.', 'NOT_FOUND')
     const stored = createdCampaigns.find(item => item.id === campaign.id)
     const networkId = stored?.networkId ?? '0199e3a0-0000-7000-8000-000000000001'
-    if (actor.networkId !== networkId) return problem(403, 'Escopo organizacional fora da sua permissão de acesso', 'SCOPE_FORBIDDEN')
+    if (actor.networkId !== networkId) return problem(404, 'Campanha não encontrada.', 'NOT_FOUND')
     const allowed = action === 'pause' ? ['Active'] : ['Active', 'Paused']
     if (!allowed.includes(effectiveStatus(campaign))) {
       return action === 'pause'

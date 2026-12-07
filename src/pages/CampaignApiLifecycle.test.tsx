@@ -126,7 +126,7 @@ describe('Ciclo da campanha pela API', () => {
     authorize('administrador', null)
     await expect(decideCampaign(id, 'pause')).rejects.toThrow('Seu papel não permite')
     authorize('gestor', 'outra-rede')
-    await expect(decideCampaign(id, 'end')).rejects.toThrow('Escopo organizacional')
+    await expect(decideCampaign(id, 'end')).rejects.toThrow('Campanha não encontrada.')
     expect(networkCampaigns[0].status).toBe('Active')
   })
 
@@ -191,7 +191,7 @@ describe('Ciclo da campanha pela API', () => {
     authorize('administrador', null)
     await expect(api.post(`/api/v1/campaigns/${id}/pause`)).rejects.toMatchObject({ response: { status: 403, data: { code: 'AUTH_FORBIDDEN_ROLE' } } })
     authorize('analista', 'outra-rede')
-    await expect(api.post(`/api/v1/campaigns/${id}/pause`)).rejects.toMatchObject({ response: { status: 403, data: { code: 'SCOPE_FORBIDDEN' } } })
+    await expect(api.post(`/api/v1/campaigns/${id}/pause`)).rejects.toMatchObject({ response: { status: 404, data: { code: 'NOT_FOUND' } } })
     expect(networkCampaigns[0].status).toBe('Active')
   })
 })
