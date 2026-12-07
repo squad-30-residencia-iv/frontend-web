@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { initialCampaignDraft, validateCampaignDraft } from './campaignDraft'
 import { getCampaignReviewSections } from './campaignReview'
 import type { CampaignDraft } from '../types/campaign'
+import { installCampaignTestClock } from '../test/campaignClock'
+
+installCampaignTestClock()
 
 function validDraft(): CampaignDraft {
   return {

@@ -7,6 +7,9 @@ import { referenceCampaignId } from '../data/campaignDetails'
 import { networkCampaigns } from '../mocks/handlers/campaigns'
 import { clearToasts } from '../test/clearToasts'
 import { CampaignDetailsPage } from './CampaignDetailsPage'
+import { installCampaignTestClock } from '../test/campaignClock'
+
+installCampaignTestClock()
 
 beforeAll(() => {
   vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn() })

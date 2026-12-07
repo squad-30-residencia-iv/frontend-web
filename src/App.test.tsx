@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { App } from './App'
@@ -142,5 +142,52 @@ describe('App - id da campanha na URL (US-039, F-03)', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Volta às Aulas' })).toBeVisible()
     requests.stop()
     expect(requests.paths).toContain('/api/v1/campaigns/0199e3a0-0000-7000-8000-000000000111')
+  })
+})
+
+describe('App - tabela declarativa e 404 (F-10/F-11)', () => {
+  it.each(['/rota-inexistente', '/home/extra', '/campanhas/id/editar/extra'])('mostra 404 pública para %s sem redirecionar ao login', async path => {
+    window.history.replaceState(null, '', path)
+    renderApp()
+    expect(screen.getByRole('heading', { level: 1, name: 'Página não encontrada' })).toBeVisible()
+    expect(screen.queryByRole('heading', { name: 'Bem-vindo de volta!' })).not.toBeInTheDocument()
+    expect(window.location.pathname).toBe(path)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Ir para o login' }))
+    expect(await screen.findByRole('heading', { name: 'Bem-vindo de volta!' })).toBeVisible()
+    expect(window.location.pathname).toBe('/login')
+  })
+
+  it('usuário autenticado vê 404 e pode retornar à Home', async () => {
+    signInForTest()
+    window.history.replaceState(null, '', '/nao-existe')
+    renderApp()
+    expect(screen.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Voltar para o início' }))
+    expect(await screen.findByRole('heading', { name: 'Olá, Beatriz!' })).toBeVisible()
+    expect(window.location.pathname).toBe('/home')
+  })
+
+  it.each(['/', '/login'])('preserva %s como entrada pública explícita', path => {
+    window.history.replaceState(null, '', path)
+    renderApp()
+    expect(screen.getByRole('heading', { name: 'Bem-vindo de volta!' })).toBeVisible()
+  })
+
+  it('nova campanha tem prioridade sobre o parâmetro dinâmico e preserva a confirmação de descarte', async () => {
+    signInForTest()
+    window.history.replaceState(null, '', '/campanhas/nova')
+    renderApp()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Criar nova campanha' })).toBeVisible()
+    expect(screen.queryByText('Campanha não encontrada')).not.toBeInTheDocument()
+    const user = userEvent.setup()
+    await user.type(screen.getByRole('textbox', { name: /Nome da campanha/ }), 'Rascunho em edição')
+    await user.click(within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', { name: 'Campanhas' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Descartar alterações?' })
+    expect(dialog).toBeVisible()
+    expect(window.location.pathname).toBe('/campanhas/nova')
+    await user.click(within(dialog).getByRole('button', { name: 'Continuar editando' }))
+    expect(screen.getByRole('textbox', { name: /Nome da campanha/ })).toHaveValue('Rascunho em edição')
   })
 })

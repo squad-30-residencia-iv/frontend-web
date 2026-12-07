@@ -1,6 +1,6 @@
 # 🧠 Estado Atual do Frontend (Project State)
 
-> Atualizado em 2026-11-30 (issues #60 e #59 na staging; issue #58, filtros do dashboard; antes, issue #57, Relatórios). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
+> Atualizado em 2026-12-04 (US-043: roteamento do portal, F-10/F-11; preservadas entregas anteriores). As seções Contexto, Tarefas e Últimas Entregas são o estado vigente. Os blocos de entrega mais abaixo são o diário da sessão em que foram escritos e não substituem estas seções.
 
 ---
 
@@ -8,7 +8,7 @@
 
 - **Sprint:** Sprint 1
 - **Foco:** Com `VITE_USE_MOCK=false`, o portal autentica e mostra `profile.name`, lista campanhas, grava o rascunho (incluindo grupos do lote) e, no detalhe de um Guid, o analista submete e o gestor aprova ou reprova. A barra de uso é a parcela do limite já confirmada ou reservada. Com `networkId`, vouchers, histórico, relatórios e auditoria leem a API. Na criação, a validade do voucher é só em dias, o desconto é único, a vigência começa no horário atual (fim vazio) e o lote grava `PUT /customer-groups`. O administrador mantém cadastros, aplicações satélite e grupos de CPF. Pausar e encerrar campanhas de Guid usam a API.
-- **Última atualização:** 2026-12-06 (US-045 sessão por cookie; US-044 F-25; US-043 contrato das apps satélite).
+- **Última atualização:** 2026-12-06 (US-045 sessão por cookie; US-044 F-25; US-043 contrato das apps satélite; US-043 roteamento React Router e 404).
 
 O que o portal faz hoje:
 
@@ -28,6 +28,7 @@ O que o portal faz hoje:
 - [x] US-045 (Grupo 1, F-01/F-12/F-14): sessão por cookie, sem JWT no `localStorage`, logout na API e timer de expiração. Spec `completed/US-045-sessao-por-cookie.md`.
 - [x] US-044 (F-25, Grupo 2): MSW só em DEV com `VITE_USE_MOCK`; `mockServiceWorker.js` fora do `dist`; CI `check:prod-bundle`. Spec `completed/US-044-msw-fora-do-bundle.md`.
 - [x] US-043 (QUA-07 e SEC-14 nos mocks): `services/satellite.ts` lê `isActive` e `clientSecret`; pause/end de campanha de outra rede responde 404 `NOT_FOUND`. Spec `completed/US-043-contrato-apps-satelite.md`.
+- [x] US-043 / F-10 e F-11: React Router v7 em uso, tabela declarativa, guards e Guid preservados, 404 pública, helpers sem popstate sintético e estado da Auditoria compatível. Verify: 484 testes/51 arquivos aprovados com Vitest 4.1.12; build aprovado com Vite 7.3.8. Fixtures de tempo em quatro arquivos agora usam relógio determinístico. Spec `completed/US-043-roteamento-portal.md`; doc `ROUTING.md`.
 - [x] US-039 / issue #61 (F-08 e F-03 da auditoria, fatia 3 da fila alinhada em 2026-11-30): `ProtectedRoute` com hooks no topo e fechada sem `AuthProvider`; `/campanhas/:id` e `/editar` só com Guid ("Campanha não encontrada" sem chamar a API); ids codificados nas URLs da API. Spec `completed/US-039-rota-protegida-e-id-da-campanha.md`.
 - [ ] Issue #61, o que ainda falta: o arquivo `tatus --short` (F-24, para depois). O F-16 entrou pela US-040 (#71), com o período seguindo a regra do #68.
 - [x] US-041 (F-07 da auditoria, fatia 4): se um `PUT` do rascunho falha depois de a campanha existir, a mensagem diz que o rascunho já está na lista, em que etapa a gravação parou e que salvar de novo completa. Spec `completed/US-041-rascunho-gravado-pela-metade.md`.
@@ -73,6 +74,7 @@ O que o portal faz hoje:
 - US-045 (Grupo 1, 2026-12-06): o login não traz `token` no JSON; axios manda cookie + CSRF; sair chama `POST /auth/logout`; sessão expirada mostra aviso e volta ao login. Spec `completed/US-045-sessao-por-cookie.md`.
 - US-044 (F-25, 2026-12-06): `main.tsx` só importa o MSW em DEV com `VITE_USE_MOCK=true`; o plugin do Vite apaga `dist/mockServiceWorker.js`; `npm run check:prod-bundle` (CI depois do build) recusa worker, `msw/browser` e senhas dos mocks. Spec `completed/US-044-msw-fora-do-bundle.md`.
 - US-043 (2026-12-06): o serviço de apps satélite traduz `isActive` da API para `active` na tela; os mocks HTTP deixam de enviar `active`/`newSecret`. Pause e encerrar campanha de outra rede pelo id respondem 404, como a API. `GET /vouchers?networkId=` de outra rede continua 403. Spec `completed/US-043-contrato-apps-satelite.md`.
+- US-043 (2026-12-04): F-10/F-11, tabela declarativa com React Router, página 404, preservação de sessão, papéis, Guid, query e histórico. 484 testes/51 arquivos e build aprovados. Mantidos o code-splitting (F-09) e demais achados como tarefas separadas. Spec `completed/US-043-roteamento-portal.md`; doc `ROUTING.md`.
 - US-039 (issue #61, 2026-11-30): a `ProtectedRoute` não mostra a página sem `AuthProvider` nem sem sessão. O `App` separa a tabela de rotas (`resolveRoute`) da guarda. Campanha com id que não é Guid na URL mostra "Campanha não encontrada" (`CampaignNotFoundPage`) sem chamada à API. `encodeURIComponent` nos ids de campanhas, grupos, cadastros, aplicações, vouchers e auditoria. Os testes das páginas no modo de demonstração usam `src/test/routes.tsx` (as rotas sem a guarda); os que precisam de sessão usam `src/test/session.ts`.
 - US-041 (F-07, 2026-11-30): `saveCampaignDraft` registra a etapa do assistente de cada `PUT` e, quando a campanha já existe, acrescenta à mensagem da API o aviso de rascunho gravado pela metade (`partialSaveNote`). Falha no `POST` inicial continua com a mensagem de antes. Sem endpoint novo.
 - US-042 (F-06, 2026-11-30): os 6 alertas do `npm audit` (2 críticos, 3 altos, 1 moderado), todos de desenvolvimento, foram fechados com o Vitest 4.1.12 (o `tinypool` sai da árvore), o Vite 7.3.8 e o `npm audit fix`. A suíte e o build passaram sem mudança de configuração.
@@ -127,7 +129,7 @@ O que o portal faz hoje:
 - Ids locais seguem a matriz da US-016: analista submete, gestor aprova para ativa ou reprova, e os dois pausam e encerram. Não há retomada. No Guid, analista e gestor pausam a ativa e encerram a ativa ou pausada pela API.
 - A Home não usa `PageHeader`. O usuário da sessão vem do `AuthContext`, com fallback para os testes isolados.
 - A HeroUI segue a paleta do portal pelos tokens `--accent`, `--danger`, `--background`, `--foreground`, `--surface`, `--muted`, `--border`, `--success` e `--warning`.
-- Stack: React, TypeScript, Vite, Tailwind e HeroUI. Navegação própria em `App.tsx`, sem react-router.
+- Stack: React, TypeScript, Vite, Tailwind e HeroUI. Navegação com React Router v7, tabela em `src/navigation/routes.tsx` e `BrowserRouter` em `App.tsx` (US-043).
 - Cadastros: o `PUT` nunca envia `isActive: false`. Inativar tem um caminho só, o `DELETE` com confirmação. Reativar o pai não reativa os filhos; com o pai inativo, criar filho fica desabilitado e reativar filho volta `422` com a mensagem na tela.
 - Itens da Sidebar com `roles` aparecem só para esses papéis. A página também confere o papel: esconder o link não protege a URL.
 

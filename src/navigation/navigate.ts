@@ -1,5 +1,5 @@
-// Preserve a navegação por pathname sem adicionar um roteador.
+import { navigateWithRouter } from './routerNavigation'
+
 export function navigate(path: string, state: unknown = null) {
-  window.history.pushState(state, '', path)
-  window.dispatchEvent(new PopStateEvent('popstate'))
+  navigateWithRouter(path, state, false)
 }

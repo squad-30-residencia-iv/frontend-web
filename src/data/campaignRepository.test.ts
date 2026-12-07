@@ -3,6 +3,9 @@ import { campaignSchema, campaignBenefitsSchema, campaignInformationSchema } fro
 import { initialCampaignDraft, campaignDraftStorageKey } from './campaignDraft'
 import { createCampaign, createdCampaignsStorageKey, loadCreatedCampaigns } from './campaignRepository'
 import type { CampaignDraft } from '../types/campaign'
+import { installCampaignTestClock } from '../test/campaignClock'
+
+installCampaignTestClock()
 
 function validDraft(): CampaignDraft {
   return {
