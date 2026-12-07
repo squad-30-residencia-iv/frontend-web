@@ -8,7 +8,7 @@
 
 - **Sprint:** Sprint 1
 - **Foco:** Com `VITE_USE_MOCK=false`, o portal autentica e mostra `profile.name`, lista campanhas, grava o rascunho (incluindo grupos do lote) e, no detalhe de um Guid, o analista submete e o gestor aprova ou reprova. A barra de uso é a parcela do limite já confirmada ou reservada. Com `networkId`, vouchers, histórico, relatórios e auditoria leem a API. Na criação, a validade do voucher é só em dias, o desconto é único, a vigência começa no horário atual (fim vazio) e o lote grava `PUT /customer-groups`. O administrador mantém cadastros, aplicações satélite e grupos de CPF. Pausar e encerrar campanhas de Guid usam a API.
-- **Última atualização:** 2026-12-06 (US-043: contrato das apps satélite `isActive`/`clientSecret` e mock 404 no pause/end de outra rede).
+- **Última atualização:** 2026-12-06 (US-044 F-25: MSW fora do bundle de produção; US-043 contrato das apps satélite).
 
 O que o portal faz hoje:
 
@@ -25,6 +25,7 @@ O que o portal faz hoje:
 
 ## 🚧 Tarefas em Andamento
 
+- [x] US-044 (F-25, Grupo 2): MSW só em DEV com `VITE_USE_MOCK`; `mockServiceWorker.js` fora do `dist`; CI `check:prod-bundle`. Spec `completed/US-044-msw-fora-do-bundle.md`.
 - [x] US-043 (QUA-07 e SEC-14 nos mocks): `services/satellite.ts` lê `isActive` e `clientSecret`; pause/end de campanha de outra rede responde 404 `NOT_FOUND`. Spec `completed/US-043-contrato-apps-satelite.md`.
 - [x] US-039 / issue #61 (F-08 e F-03 da auditoria, fatia 3 da fila alinhada em 2026-11-30): `ProtectedRoute` com hooks no topo e fechada sem `AuthProvider`; `/campanhas/:id` e `/editar` só com Guid ("Campanha não encontrada" sem chamar a API); ids codificados nas URLs da API. Spec `completed/US-039-rota-protegida-e-id-da-campanha.md`.
 - [ ] Issue #61, o que ainda falta: o arquivo `tatus --short` (F-24, para depois). O F-16 entrou pela US-040 (#71), com o período seguindo a regra do #68.
@@ -68,6 +69,7 @@ O que o portal faz hoje:
 
 ## ✅ Últimas Entregas Concluídas
 
+- US-044 (F-25, 2026-12-06): `main.tsx` só importa o MSW em DEV com `VITE_USE_MOCK=true`; o plugin do Vite apaga `dist/mockServiceWorker.js`; `npm run check:prod-bundle` (CI depois do build) recusa worker, `msw/browser` e senhas dos mocks. Spec `completed/US-044-msw-fora-do-bundle.md`.
 - US-043 (2026-12-06): o serviço de apps satélite traduz `isActive` da API para `active` na tela; os mocks HTTP deixam de enviar `active`/`newSecret`. Pause e encerrar campanha de outra rede pelo id respondem 404, como a API. `GET /vouchers?networkId=` de outra rede continua 403. Spec `completed/US-043-contrato-apps-satelite.md`.
 - US-039 (issue #61, 2026-11-30): a `ProtectedRoute` não mostra a página sem `AuthProvider` nem sem sessão. O `App` separa a tabela de rotas (`resolveRoute`) da guarda. Campanha com id que não é Guid na URL mostra "Campanha não encontrada" (`CampaignNotFoundPage`) sem chamada à API. `encodeURIComponent` nos ids de campanhas, grupos, cadastros, aplicações, vouchers e auditoria. Os testes das páginas no modo de demonstração usam `src/test/routes.tsx` (as rotas sem a guarda); os que precisam de sessão usam `src/test/session.ts`.
 - US-041 (F-07, 2026-11-30): `saveCampaignDraft` registra a etapa do assistente de cada `PUT` e, quando a campanha já existe, acrescenta à mensagem da API o aviso de rascunho gravado pela metade (`partialSaveNote`). Falha no `POST` inicial continua com a mensagem de antes. Sem endpoint novo.
