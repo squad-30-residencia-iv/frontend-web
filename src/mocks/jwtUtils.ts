@@ -1,4 +1,6 @@
-import type { AuthUser, JwtPayload } from '../services/auth.types'
+import type { AuthUser } from '../services/auth.types'
+
+type JwtPayload = { sub: string; exp: number; iat?: number }
 
 function toBase64(str: string): string {
   if (typeof btoa !== 'undefined') {

@@ -1,6 +1,8 @@
-# Especificacao Tecnica: US-013 - Relatórios e Indicadores
+> Arquivada: versão substituída. Consulte o [índice de specs](../README.md) e o [estado vigente](../../PROJECT_STATE.md); checklists abaixo são históricos.
 
-> Status: In Progress
+# Especificacao Tecnica: US-013C - Relatórios e Indicadores
+
+> Status: Archived
 > Historia de Usuario Relacionada: EP-03 (US-03.1, US-03.2, US-03.3 parcial, US-03.5)
 > Responsavel: @vitor
 > Data: 2026-10-27

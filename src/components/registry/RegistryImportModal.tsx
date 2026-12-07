@@ -141,7 +141,6 @@ export function RegistryImportModal({ request, isPending, errorMessage, onSubmit
           rows={8}
           required
           disabled={isPending}
-          autoFocus
           aria-invalid={Boolean(listError)}
           aria-describedby={listError ? listErrorId : undefined}
           placeholder={'COD-1 — Nome do item'}

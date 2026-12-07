@@ -4,9 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { App } from '../App'
 import { FeedbackProvider } from '../components/ui/FeedbackProvider'
 import { AuthProvider } from '../contexts/AuthContext'
-import { mockUsers } from '../mocks/handlers/auth'
-import { generateMockJwt } from '../mocks/jwtUtils'
-import { TOKEN_KEY, USER_KEY } from '../services/tokenStorage'
+import { signInForTest } from '../test/session'
 import { clearToasts } from '../test/clearToasts'
 
 const originalGetAnimations = Element.prototype.getAnimations
@@ -24,9 +22,7 @@ afterEach(clearToasts)
 afterEach(() => window.history.replaceState(null, '', '/'))
 
 function renderGroups(email: 'admin@portal.dev' | 'analista@portal.dev' = 'admin@portal.dev') {
-  const user = mockUsers[email].user
-  localStorage.setItem(TOKEN_KEY, generateMockJwt(user, 3600))
-  localStorage.setItem(USER_KEY, JSON.stringify(user))
+  signInForTest(email)
   window.history.pushState({}, '', '/grupos')
   render(<AuthProvider><App /><FeedbackProvider /></AuthProvider>)
   return userEvent.setup()

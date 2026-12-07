@@ -7,6 +7,9 @@ import { referenceCampaignId } from '../data/campaignDetails'
 import { networkCampaigns } from '../mocks/handlers/campaigns'
 import { clearToasts } from '../test/clearToasts'
 import { CampaignDetailsPage } from './CampaignDetailsPage'
+import { installCampaignTestClock } from '../test/campaignClock'
+
+installCampaignTestClock()
 
 beforeAll(() => {
   vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn() })
@@ -18,7 +21,7 @@ beforeEach(() => localStorage.clear())
 afterEach(() => window.history.replaceState(null, '', '/'))
 
 function setup(campaignId = referenceCampaignId) {
-  render(<><CampaignDetailsPage campaignId={campaignId} /><FeedbackProvider /></>)
+  render(<><CampaignDetailsPage campaignId={campaignId} actorRole="manager" /><FeedbackProvider /></>)
   return userEvent.setup()
 }
 
@@ -236,7 +239,7 @@ describe('Detalhes da campanha: decisão na API', () => {
   })
 
   it('gestor aprova uma campanha com início futuro e ela fica agendada', async () => {
-    networkCampaigns[0].startsAt = '2026-12-01T08:00:00-03:00'
+    networkCampaigns[0].startsAt = '2026-12-20T08:00:00-03:00'
     networkCampaigns[0].endsAt = '2026-12-31T23:59:00-03:00'
     const { user, rerender } = renderDecision('analyst')
     await user.click(await screen.findByRole('button', { name: 'Submeter' }))

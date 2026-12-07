@@ -1,2 +1,1 @@
-# Governança de Agente e Contexto Universal
-Sempre consulte e obedeça rigorosamente às diretrizes arquiteturais, ciclos operacionais e skills documentadas no arquivo `agents.md` na raiz do repositório antes de propor qualquer código ou alteração.
+Consulte agents.md, a única fonte de instruções do repositório. Contexto vigente em docs/PROJECT_STATE.md e docs/README.md.

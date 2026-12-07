@@ -1,4 +1,4 @@
-# US-019 — Excluir todas as restrições
+# US-019A — Excluir todas as restrições
 
 Escopo autorizado: ação de exclusão de todas as restrições com ConfirmationModal, cancelamento sem alterações, feedback e foco no botão de adicionar após confirmação. Ocultar ação quando vazio; preservar condições e combinações. Validar exclusão, cancelamento, adição posterior e persistência.
 

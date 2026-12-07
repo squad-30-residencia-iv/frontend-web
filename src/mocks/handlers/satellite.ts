@@ -2,8 +2,6 @@ import { delay, http, HttpResponse } from 'msw'
 import { mockSatelliteApps } from '../../data/satellite'
 import type {
   CreateSatelliteAppPayload,
-  CreateSatelliteAppResponse,
-  RotateSecretResponse,
   SatelliteApp,
   SatelliteScope,
 } from '../../types/satellite'
@@ -13,6 +11,18 @@ const VALID_SCOPES: readonly SatelliteScope[] = ['campaigns:read', 'vouchers:iss
 
 let apps = [...mockSatelliteApps]
 let nextId = apps.length + 1
+
+function toWire(app: SatelliteApp) {
+  return {
+    id: app.id,
+    name: app.name,
+    clientId: app.clientId,
+    networkId: app.networkId,
+    scopes: app.scopes,
+    isActive: app.active,
+    createdAt: app.createdAt,
+  }
+}
 
 function generateSecret(): string {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
@@ -43,7 +53,7 @@ export const satelliteHandlers = [
       result = [...apps]
     }
 
-    return HttpResponse.json(result, { status: 200 })
+    return HttpResponse.json(result.map(toWire), { status: 200 })
   }),
 
   // Cria aplicação — retorna o segredo uma única vez
@@ -95,12 +105,7 @@ export const satelliteHandlers = [
 
     apps.push(app)
 
-    const response: CreateSatelliteAppResponse = {
-      app,
-      clientSecret: generateSecret(),
-    }
-
-    return HttpResponse.json(response, { status: 201 })
+    return HttpResponse.json({ app: toWire(app), clientSecret: generateSecret() }, { status: 201 })
   }),
 
   // Inativar aplicação
@@ -116,7 +121,7 @@ export const satelliteHandlers = [
     }
 
     app.active = false
-    return HttpResponse.json(app, { status: 200 })
+    return HttpResponse.json(toWire(app), { status: 200 })
   }),
 
   // Rotacionar segredo
@@ -131,10 +136,6 @@ export const satelliteHandlers = [
       )
     }
 
-    const response: RotateSecretResponse = {
-      clientSecret: generateSecret(),
-    }
-
-    return HttpResponse.json(response, { status: 200 })
+    return HttpResponse.json({ clientSecret: generateSecret() }, { status: 200 })
   }),
 ]

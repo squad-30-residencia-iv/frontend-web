@@ -46,6 +46,7 @@ describe('Relatórios e indicadores', () => {
   it('renderiza a rota com cabeçalho, sidebar ativa e sem o estado "Em construção"', async () => {
     window.history.replaceState(null, '', '/relatorios')
     render(<AppWithoutSessionGuard />)
+    await screen.findByRole('heading', { level: 1, name: 'Relatórios e indicadores' }, { timeout: 5000 })
     await waitFor(() => expect(screen.getByRole('button', { name: 'Exportar CSV' })).toBeEnabled())
     expect(screen.getByRole('heading', { level: 1, name: 'Relatórios e indicadores' })).toBeVisible()
     expect(within(screen.getByRole('navigation', { name: 'Caminho' })).getByText('Relatórios')).toHaveAttribute('aria-current', 'page')

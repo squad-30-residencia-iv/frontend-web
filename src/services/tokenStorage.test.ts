@@ -1,15 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { generateMockJwt } from '../mocks/jwtUtils'
 import { mockUsers } from '../mocks/handlers/auth'
 import {
   clearSession,
-  decodeJwtPayload,
+  EXPIRES_AT_KEY,
+  getExpiresAt,
   getStoredUser,
-  getToken,
-  getValidToken,
-  isTokenExpired,
+  isSessionActive,
   saveSession,
-  TOKEN_KEY,
   USER_KEY,
 } from './tokenStorage'
 
@@ -20,53 +17,36 @@ describe('tokenStorage', () => {
     localStorage.clear()
   })
 
-  it('salva e recupera token e usuário', () => {
-    saveSession('mock-token', testUser)
+  it('salva perfil e expiração sem JWT', () => {
+    saveSession(testUser, 3600)
 
-    expect(getToken()).toBe('mock-token')
     expect(getStoredUser()).toEqual(testUser)
-    expect(localStorage.getItem(TOKEN_KEY)).toBe('mock-token')
+    expect(getExpiresAt()).toBeGreaterThan(Date.now())
+    expect(localStorage.getItem(USER_KEY)).toContain(testUser.email)
+    expect(localStorage.getItem('portal:auth:token')).toBeNull()
+    expect(isSessionActive()).toBe(true)
   })
 
-  it('limpa sessão', () => {
-    saveSession('mock-token', testUser)
+  it('limpa sessão inclusive JWT antigo', () => {
+    localStorage.setItem('portal:auth:token', 'legado')
+    saveSession(testUser, 3600)
     clearSession()
 
-    expect(getToken()).toBeNull()
     expect(getStoredUser()).toBeNull()
-    expect(localStorage.getItem(TOKEN_KEY)).toBeNull()
+    expect(getExpiresAt()).toBeNull()
     expect(localStorage.getItem(USER_KEY)).toBeNull()
+    expect(localStorage.getItem(EXPIRES_AT_KEY)).toBeNull()
+    expect(localStorage.getItem('portal:auth:token')).toBeNull()
   })
 
-  it('decodifica payload do JWT com sucesso', () => {
-    const token = generateMockJwt(testUser, 3600)
-    const payload = decodeJwtPayload(token)
-
-    expect(payload).not.toBeNull()
-    expect(payload?.sub).toBe(testUser.id)
-    expect(payload?.exp).toBeGreaterThan(Math.floor(Date.now() / 1000))
+  it('sessão expirada não autenticada', () => {
+    saveSession(testUser, -10)
+    expect(isSessionActive()).toBe(false)
   })
 
-  it('retorna null ao decodificar token malformado', () => {
-    expect(decodeJwtPayload('token-sem-pontos')).toBeNull()
-    expect(decodeJwtPayload('header.payloadInvalido.sig')).toBeNull()
-  })
-
-  it('identifica corretamente token expirado ou válido', () => {
-    const expiredToken = generateMockJwt(testUser, -60)
-    const validToken = generateMockJwt(testUser, 3600)
-
-    expect(isTokenExpired(expiredToken)).toBe(true)
-    expect(isTokenExpired(validToken)).toBe(false)
-  })
-
-  it('getValidToken retorna apenas token válido e não expirado', () => {
-    const expiredToken = generateMockJwt(testUser, -60)
-    saveSession(expiredToken, testUser)
-    expect(getValidToken()).toBeNull()
-
-    const validToken = generateMockJwt(testUser, 3600)
-    saveSession(validToken, testUser)
-    expect(getValidToken()).toBe(validToken)
+  it('JWT legado sem expiresAt não conta como sessão', () => {
+    localStorage.setItem('portal:auth:token', 'eyJhbGciOiJub25lIn0.e30.x')
+    localStorage.setItem(USER_KEY, JSON.stringify(testUser))
+    expect(isSessionActive()).toBe(false)
   })
 })

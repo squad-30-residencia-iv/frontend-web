@@ -4,10 +4,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { App } from '../App'
 import { AuthProvider } from '../contexts/AuthContext'
 import { homeOverview } from '../data/homeOverview'
-import { generateMockJwt } from '../mocks/jwtUtils'
-import { mockUsers } from '../mocks/handlers/auth'
 import { networkCampaigns } from '../mocks/handlers/campaigns'
-import { TOKEN_KEY, USER_KEY } from '../services/tokenStorage'
+import { signInForTest } from '../test/session'
 import type { HomeOverview } from '../types/home'
 import { HomePage } from './HomePage'
 import { AppWithoutSessionGuard } from '../test/routes'
@@ -40,7 +38,7 @@ describe('Home', () => {
     await renderHome()
     const sidebar = screen.getByRole('complementary', { name: 'Navegação do portal' })
     expect(within(sidebar).getByRole('navigation', { name: 'Principal' })).toBeVisible()
-    expect(screen.getByRole('heading', { level: 1, name: 'Olá, Lucas!' })).toBeVisible()
+    expect(screen.getByRole('heading', { level: 1, name: 'Olá!' })).toBeVisible()
     expect(screen.getByText('DESTAQUE DA SEMANA')).toBeVisible()
     expect(screen.getByRole('heading', { level: 2, name: 'Black Friday 2024' })).toBeVisible()
     expect(within(screen.getByRole('region', { name: 'Filtrar campanhas por categoria' })).getAllByRole('button')).toHaveLength(3)
@@ -62,15 +60,15 @@ describe('Home', () => {
     expect(within(navigation).getByRole('link', { name: 'Visão geral' })).toHaveAttribute('aria-current', 'page')
     expect(within(navigation).getByRole('link', { name: 'Campanhas' })).not.toHaveAttribute('aria-current')
     const sidebar = screen.getByRole('complementary', { name: 'Navegação do portal' })
-    expect(within(sidebar).getByText('Lucas Silva')).toBeVisible()
-    expect(within(sidebar).getByText('Gestor de Marketing')).toBeVisible()
+    expect(within(sidebar).getByText('Sessão não identificada')).toBeVisible()
+    expect(within(sidebar).getByText('Sem perfil')).toBeVisible()
   })
 
   it('mostra a saudação enquanto carrega e depois o conteúdo', async () => {
     let resolveOverview: (overview: HomeOverview) => void = () => {}
     const pending = new Promise<HomeOverview>(resolve => { resolveOverview = resolve })
     render(<HomePage loadOverview={() => pending} />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Olá, Lucas!' })).toBeVisible()
+    expect(screen.getByRole('heading', { level: 1, name: 'Olá!' })).toBeVisible()
     expect(screen.getByRole('status')).toHaveTextContent('Carregando campanhas…')
     await act(async () => { resolveOverview(homeOverview) })
     expect(await screen.findByText('DESTAQUE DA SEMANA')).toBeVisible()
@@ -110,16 +108,14 @@ describe('Home', () => {
     const user = userEvent.setup()
     render(<HomePage loadOverview={loadOverview} />)
     expect(await screen.findByRole('heading', { name: 'Não foi possível carregar as campanhas' })).toBeVisible()
-    expect(screen.getByRole('heading', { level: 1, name: 'Olá, Lucas!' })).toBeVisible()
+    expect(screen.getByRole('heading', { level: 1, name: 'Olá!' })).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Tentar novamente' }))
     expect(await screen.findByText('DESTAQUE DA SEMANA')).toBeVisible()
     expect(loadOverview).toHaveBeenCalledTimes(2)
   })
 
   it('leva o botão do banner para a campanha da rede', async () => {
-    const analyst = mockUsers['analista@portal.dev'].user
-    localStorage.setItem(TOKEN_KEY, generateMockJwt(analyst, 3600))
-    localStorage.setItem(USER_KEY, JSON.stringify(analyst))
+    signInForTest()
     const user = userEvent.setup()
     render(<AuthProvider><App /></AuthProvider>)
     await screen.findByText('DESTAQUE DA SEMANA')
@@ -128,9 +124,7 @@ describe('Home', () => {
   })
 
   it('administrador vê a Home sem campanhas', async () => {
-    const admin = mockUsers['admin@portal.dev'].user
-    localStorage.setItem(TOKEN_KEY, generateMockJwt(admin, 3600))
-    localStorage.setItem(USER_KEY, JSON.stringify(admin))
+    signInForTest('admin@portal.dev')
     render(<AuthProvider><HomePage /></AuthProvider>)
     expect(await screen.findByRole('heading', { name: 'Nenhuma campanha nesta rede' })).toBeVisible()
     expect(screen.queryByText('DESTAQUE DA SEMANA')).not.toBeInTheDocument()
@@ -139,10 +133,10 @@ describe('Home', () => {
   it('atualiza a URL ao clicar em Auditoria na Sidebar', async () => {
     const user = userEvent.setup()
     render(<AppWithoutSessionGuard />)
-    await screen.findByRole('heading', { level: 1, name: 'Olá, Lucas!' })
+    await screen.findByRole('heading', { level: 1, name: 'Olá!' })
     await user.click(within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', { name: 'Auditoria' }))
     await waitFor(() => expect(window.location.pathname).toBe('/auditoria'))
-    expect(screen.getByRole('heading', { level: 1, name: 'Auditoria' })).toBeVisible()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Auditoria' })).toBeVisible()
     expect(await screen.findByRole('table', { name: 'Histórico de operações nas campanhas' })).toBeVisible()
     expect(within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', { name: 'Auditoria' })).toHaveAttribute('aria-current', 'page')
   })
@@ -151,9 +145,9 @@ describe('Home', () => {
     window.history.replaceState(null, '', '/vouchers')
     const user = userEvent.setup()
     render(<AppWithoutSessionGuard />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Consulta de Vouchers' })).toBeVisible()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Consulta de Vouchers' })).toBeVisible()
     await user.click(within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', { name: 'Visão geral' }))
     expect(window.location.pathname).toBe('/home')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Olá, Lucas!' })).toBeVisible()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Olá!' })).toBeVisible()
   })
 })

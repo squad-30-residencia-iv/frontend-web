@@ -1,7 +1,8 @@
-import { isAuthUser, type AuthUser, type JwtPayload } from './auth.types'
+import { isAuthUser, type AuthUser } from './auth.types'
 
-export const TOKEN_KEY = 'portal:auth:token'
 export const USER_KEY = 'portal:auth:user'
+export const EXPIRES_AT_KEY = 'portal:auth:expiresAt'
+const LEGACY_TOKEN_KEY = 'portal:auth:token'
 
 /** O localStorage pode lançar erro (modo privado, cota cheia). Nesses casos tratamos como "sem sessão". */
 function safely<T>(action: () => T, fallback: T): T {
@@ -12,22 +13,30 @@ function safely<T>(action: () => T, fallback: T): T {
   }
 }
 
-export function saveSession(token: string, user: AuthUser) {
+export function saveSession(user: AuthUser, expiresInSeconds: number) {
+  const expiresAt = Date.now() + expiresInSeconds * 1000
   safely(() => {
-    localStorage.setItem(TOKEN_KEY, token)
     localStorage.setItem(USER_KEY, JSON.stringify(user))
+    localStorage.setItem(EXPIRES_AT_KEY, String(expiresAt))
+    localStorage.removeItem(LEGACY_TOKEN_KEY)
   }, undefined)
 }
 
 export function clearSession() {
   safely(() => {
-    localStorage.removeItem(TOKEN_KEY)
     localStorage.removeItem(USER_KEY)
+    localStorage.removeItem(EXPIRES_AT_KEY)
+    localStorage.removeItem(LEGACY_TOKEN_KEY)
   }, undefined)
 }
 
-export function getToken(): string | null {
-  return safely(() => localStorage.getItem(TOKEN_KEY), null)
+export function getExpiresAt(): number | null {
+  return safely(() => {
+    const raw = localStorage.getItem(EXPIRES_AT_KEY)
+    if (!raw) return null
+    const expiresAt = Number(raw)
+    return Number.isFinite(expiresAt) ? expiresAt : null
+  }, null)
 }
 
 export function getStoredUser(): AuthUser | null {
@@ -39,37 +48,21 @@ export function getStoredUser(): AuthUser | null {
   }, null)
 }
 
-/** Lê o payload de um JWT (header.payload.assinatura). Retorna null se o token for malformado. */
-export function decodeJwtPayload(token: string): JwtPayload | null {
-  const parts = token.split('.')
-  if (parts.length !== 3) return null
-  try {
-    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/')
-    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')
-    const payload: unknown = JSON.parse(atob(padded))
-    if (
-      typeof payload === 'object' &&
-      payload !== null &&
-      typeof (payload as JwtPayload).sub === 'string' &&
-      typeof (payload as JwtPayload).exp === 'number'
-    ) {
-      return payload as JwtPayload
-    }
-    return null
-  } catch {
-    return null
-  }
+export function isSessionActive(nowMs: number = Date.now()): boolean {
+  const expiresAt = getExpiresAt()
+  return expiresAt !== null && expiresAt > nowMs && getStoredUser() !== null
 }
 
-/** Token malformado conta como expirado. */
-export function isTokenExpired(token: string, nowMs: number = Date.now()): boolean {
-  const payload = decodeJwtPayload(token)
-  if (!payload) return true
-  return payload.exp * 1000 <= nowMs
+export function remainingSessionMs(nowMs: number = Date.now()): number | null {
+  const expiresAt = getExpiresAt()
+  if (expiresAt === null) return null
+  return expiresAt - nowMs
 }
 
-/** Retorna o token guardado somente se ele existir e ainda estiver válido. */
-export function getValidToken(): string | null {
-  const token = getToken()
-  return token && !isTokenExpired(token) ? token : null
+/** Identifica a sessão para invalidar caches (catálogo) quando o usuário troca. */
+export function getSessionKey(): string | null {
+  const user = getStoredUser()
+  const expiresAt = getExpiresAt()
+  if (!user || expiresAt === null) return null
+  return `${user.id}:${expiresAt}`
 }

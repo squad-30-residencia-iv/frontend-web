@@ -25,11 +25,14 @@ jobs:
       - name: Restore packages
         run: npm ci
 
-      # - name: Lint
-      #   run: npm run lint
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
 
-      - name: Test
-        run: npm test
+      - name: Verify (types, lint and tests)
+        run: npm run verify
 
       - name: Build
         run: npm run build
+
+      - name: Production bundle without MSW
+        run: npm run check:prod-bundle

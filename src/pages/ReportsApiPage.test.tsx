@@ -5,7 +5,6 @@ import { delay, http, HttpResponse } from 'msw'
 import { App } from '../App'
 import { AuthProvider, AuthContext, type AuthContextValue } from '../contexts/AuthContext'
 import { mockUsers } from '../mocks/handlers/auth'
-import { generateMockJwt } from '../mocks/jwtUtils'
 import { server } from '../mocks/server'
 import { saveSession } from '../services/tokenStorage'
 import { ReportsPage } from './ReportsPage'
@@ -26,7 +25,7 @@ afterAll(() => vi.unstubAllGlobals())
 
 function setup(role: 'analista' | 'gestor' | 'admin' = 'analista') {
   const user = mockUsers[`${role}@portal.dev`].user
-  saveSession(generateMockJwt(user), user)
+  saveSession(user, 3600)
   return render(<AuthProvider><App /></AuthProvider>)
 }
 const ready = () => waitFor(() => expect(screen.getByRole('button', { name: 'Aplicar filtros' })).toBeEnabled(), { timeout: 5000 })
@@ -126,7 +125,7 @@ describe('Relatórios na sessão autenticada', () => {
   })
 
   it('exporta UTF-8 com os filtros aplicados, sem usar edições pendentes nem filtros ignorados', async () => {
-    const create = vi.fn((_blob: Blob) => 'blob:reports')
+    const create = vi.fn<(blob: Blob) => string>(() => 'blob:reports')
     const revoke = vi.fn()
     const originalCreate = URL.createObjectURL
     const originalRevoke = URL.revokeObjectURL

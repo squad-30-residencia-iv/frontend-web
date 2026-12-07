@@ -1,6 +1,6 @@
-# Especificacao Tecnica: US-017 - Nome na sessao
+# Especificacao Tecnica: US-017A - Nome na sessao
 
-> Status: In Progress
+> Status: Completed
 > Historia de Usuario Relacionada: US-017 (sessao na API) e US-02.5 (nome no perfil)
 > Responsavel: Danilo Araujo
 > Data: 2026-11-09
@@ -12,7 +12,7 @@
 - O portal deixa de copiar o e-mail para o nome exibido. `POST /api/v1/auth/login` devolve `profile.name`, e a sessao guarda esse valor em `AuthUser.name`.
 - A Home continua usando a primeira palavra do nome ("Ola, Ana!"). A Sidebar continua mostrando o nome inteiro. Nao ha mudanca de layout.
 - Quem ja esta logado precisa entrar de novo: a sessao antiga no `localStorage` segue com o e-mail no campo `name`.
-- Sem sessao, os testes isolados continuam com o usuario de `data/currentUser.ts` (Lucas Silva).
+- Sem sessão, a interface usa identidade neutra (US-045), sem usuário de demonstração.
 
 ---
 
@@ -53,5 +53,9 @@ export interface UserProfile {
 ## 5. Casos de Teste Essenciais
 
 - [x] Login do analista de mock grava `user.name` igual a "Beatriz Analista", nao o e-mail.
-- [ ] Resposta de login sem `profile.name` nao passa no guard.
+- [x] Resposta de login sem `profile.name` nao passa no guard.
 - [x] Credenciais invalidas continuam em erro.
+
+## Reconciliação documental — US-050
+
+Código e testes existentes conferidos: auth.test.ts (guard sem profile.name), CreateCampaignPage.test.tsx/campaignBenefits.test.ts/campaigns.test.ts (códigos e 422) ou CustomerGroupsPage.test.tsx (máscaras somente leitura e lista nova vazia), conforme esta funcionalidade. Encerramento documental validado pelo verify final da US-050 (545 testes/59 arquivos); nenhum contrato do backend alterado.

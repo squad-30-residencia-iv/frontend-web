@@ -1,3 +1,4 @@
+import { isCampaignGuid } from '../services/campaignId'
 import { createFormSchema, formErrors } from '../schemas/validation'
 import type { CampaignDraft } from '../types/campaign'
 import { isCampaignBenefits, newCampaignBenefits, validateCampaignBenefits, type BenefitCatalog } from './campaignBenefits'
@@ -11,7 +12,7 @@ export const savedCampaignIdKey = 'portal-campaigns:creation-api-id:v1'
 export function readSavedCampaignId(): string | null {
   try {
     const value = localStorage.getItem(savedCampaignIdKey)
-    return value && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) ? value : null
+    return value && isCampaignGuid(value) ? value : null
   } catch {
     return null
   }
@@ -34,7 +35,7 @@ export function localDateTimeValue(date = new Date()) {
 export const initialCampaignDraft: CampaignDraft = {
   information: {
     name: '',
-    start: '2026-12-01T08:00',
+    start: '2026-12-20T08:00',
     end: '2026-12-31T23:59',
     voucherModel: 'relative',
     voucherDurationDays: '30',
@@ -171,7 +172,7 @@ export const campaignInformationSchema = createFormSchema(
   information => collectCampaignInformationErrors({ information }),
 )
 
-export function validateCampaignInformation(value: CampaignDraft, options: CampaignInformationOptions = {}): CampaignInformationErrors {
+export function validateCampaignInformation(value: Pick<CampaignDraft, 'information'>, options: CampaignInformationOptions = {}): CampaignInformationErrors {
   if (options.requireFutureStart === false) return collectCampaignInformationErrors(value, options)
   return formErrors(campaignInformationSchema, value.information)
 }

@@ -59,6 +59,7 @@ describe('uso do voucher (US-034)', () => {
   it('recusa estrutura inválida e abre rascunho antigo sem a etapa com as listas vazias', () => {
     expect(isCampaignRedemption({ categoryIds: [], productIds: [], windows: [{ id: 'w1', days: ['Funday'], start: '', end: '' }] })).toBe(false)
     const { redemption: _ignored, ...oldDraft } = { ...initialCampaignDraft, information: { ...initialCampaignDraft.information, name: 'Antigo' } }
+    expect(_ignored).toEqual(initialCampaignDraft.redemption)
     localStorage.setItem(campaignDraftStorageKey, JSON.stringify(oldDraft))
 
     const loaded = loadCampaignDraft()

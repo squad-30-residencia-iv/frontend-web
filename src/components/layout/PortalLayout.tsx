@@ -1,7 +1,6 @@
 import { type MouseEvent, type ReactNode } from 'react'
 import { LogOut, Ticket } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
-import { currentUser } from '../../data/currentUser'
 import { formatPortalRole } from '../../services/auth.types'
 import { navigate } from '../../navigation/navigate'
 import { UserAvatar } from '../shared/UserAvatar'
@@ -36,9 +35,8 @@ export function PortalLayout({ children, activeSection, onNavigate }: PortalLayo
     else if (window.location.pathname !== path) navigate(path)
   }
 
-  const displayName = user?.name ?? currentUser.name
-  const displayRole = user ? formatPortalRole(user.role) : currentUser.role
-  const avatarUrl = user ? undefined : currentUser.avatarUrl
+  const displayName = user?.name ?? 'Sessão não identificada'
+  const displayRole = user ? formatPortalRole(user.role) : 'Sem perfil'
   const navigationItems = visibleNavigation(user?.role ?? null)
 
   function handleLogout() {
@@ -75,7 +73,7 @@ export function PortalLayout({ children, activeSection, onNavigate }: PortalLayo
           ))}
         </nav>
         <div className="portal-profile">
-          <UserAvatar src={avatarUrl} />
+          <UserAvatar />
           <div className="portal-profile-info">
             <strong>{displayName}</strong>
             <small>{displayRole}</small>

@@ -1,6 +1,7 @@
+import { isRecord } from '../../lib/guards'
 import { http, HttpResponse } from 'msw'
 import type { ApiCampaign, ApiCampaignScope } from '../../services/campaigns'
-import { parseMockJwt } from '../jwtUtils'
+import { actorFromRequest } from '../requestActor'
 
 type MockCampaign = ApiCampaign
 
@@ -86,9 +87,7 @@ export function resetCreatedCampaigns() {
   seedCampaign.expiredVouchers = 0
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
+
 
 /** Espelha Campaign.EffectiveStatus/BusinessTime da API local; não é usado nas telas. */
 function effectiveStatus(campaign: MockCampaign) {
@@ -172,15 +171,14 @@ function decide(id: string, action: 'submit' | 'approve' | 'reject', reason: str
 
 export const campaignHandlers = [
   ...(['pause', 'end'] as const).map(action => http.post(`*/api/v1/campaigns/:id/${action}`, ({ params, request }) => {
-    const token = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''
-    const actor = parseMockJwt(token)
+    const actor = actorFromRequest(request)
     if (!actor || actor.exp <= Date.now() / 1000) return problem(401, 'Autenticação necessária.', 'AUTH_UNAUTHENTICATED')
     if (actor.role !== 'analista' && actor.role !== 'gestor') return problem(403, 'Seu papel não permite esta operação.', 'AUTH_FORBIDDEN_ROLE')
     const campaign = findCampaign(String(params.id))
     if (!campaign) return problem(404, 'Campanha não encontrada.', 'NOT_FOUND')
     const stored = createdCampaigns.find(item => item.id === campaign.id)
     const networkId = stored?.networkId ?? '0199e3a0-0000-7000-8000-000000000001'
-    if (actor.networkId !== networkId) return problem(403, 'Escopo organizacional fora da sua permissão de acesso', 'SCOPE_FORBIDDEN')
+    if (actor.networkId !== networkId) return problem(404, 'Campanha não encontrada.', 'NOT_FOUND')
     const allowed = action === 'pause' ? ['Active'] : ['Active', 'Paused']
     if (!allowed.includes(effectiveStatus(campaign))) {
       return action === 'pause'

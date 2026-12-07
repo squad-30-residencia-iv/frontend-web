@@ -12,6 +12,8 @@ import { Button } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Loading } from '../components/ui/Loading'
 import { useAuth } from '../contexts/AuthContext'
+import { replaceRoute } from '../navigation/replaceRoute'
+import { readNavigationState } from '../navigation/routerNavigation'
 import { defaultReportFilters, normalizeReportFilters, parseReportFilters, serializeReportFilters } from '../data/reportFilters'
 import { fetchReport, fetchReportCatalog } from '../data/reports'
 import { emptyReportCatalog, emptyReportData, fetchReportCatalogFromApi, fetchReportFromApi } from '../services/reports'
@@ -84,8 +86,8 @@ export function ReportsPage({ loadCatalog, loadReport }: ReportsPageProps) {
 }
 
 function writeFiltersToUrl(filters: ReportFilters) {
-  // replaceState: aplicar filtros não polui o histórico e não dispara popstate.
-  window.history.replaceState(null, '', `${window.location.pathname}${serializeReportFilters(filters)}`)
+  // Substitui somente a entrada atual, preservando o estado e os metadados do Router.
+  replaceRoute(`${window.location.pathname}${serializeReportFilters(filters)}${window.location.hash}`, readNavigationState())
 }
 
 interface ReportsContentProps {

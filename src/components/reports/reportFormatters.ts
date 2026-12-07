@@ -1,3 +1,5 @@
+import { serializeCsv } from '../../lib/csv'
+export { downloadCsv } from '../../lib/csv'
 import type { ReportCatalog, ReportData, ReportFilters, ReportStatus } from '../../types/report'
 
 export const emptyValue = '—'
@@ -23,13 +25,7 @@ export function formatPercent(value: number | null, fractionDigits = 1): string 
 }
 
 export function formatCurrency(value: number | null): string {
-  return value === null ? emptyValue : currencyFormat.format(value).replace(/ /g, ' ')
-}
-
-// Evita que o Excel interprete texto como fórmula (=, +, -, @) e escapa aspas e separadores.
-function csvText(value: string): string {
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
-  return /[";\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
+  return value === null ? emptyValue : currencyFormat.format(value).replace(/\u00a0/g, ' ')
 }
 
 const csvNumber = (value: number | null, fractionDigits = 0) => value === null
@@ -71,22 +67,7 @@ export function buildReportCsv(data: ReportData, filters: ReportFilters, catalog
     ...data.regions.map(item => [item.name, csvNumber(item.vouchers), csvNumber(item.rate, 1), csvNumber(item.averageTicket, 2)]),
   ]
   const unsupported = catalog.supportedFilters ? ['Categoria', 'Rede', 'Tipo de cliente'] : []
-  return rows.filter(row => !unsupported.includes(row[0])).map(row => row.map(csvText).join(';')).join('\r\n')
+  return serializeCsv(rows.filter(row => !unsupported.includes(row[0])))
 }
 
 export const reportCsvFilename = 'relatorio-vouchers.csv'
-
-/** Baixa o CSV com BOM UTF-8, para o Excel abrir acentos corretamente. */
-export function downloadCsv(filename: string, content: string): void {
-  const url = URL.createObjectURL(new Blob([`﻿${content}`], { type: 'text/csv;charset=utf-8' }))
-  const link = document.createElement('a')
-  try {
-    link.href = url
-    link.download = filename
-    document.body.appendChild(link)
-    link.click()
-  } finally {
-    link.remove()
-    URL.revokeObjectURL(url)
-  }
-}

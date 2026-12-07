@@ -1,5 +1,6 @@
+import { isRecord } from '../../lib/guards'
 import { http, HttpResponse } from 'msw'
-import { parseMockJwt } from '../jwtUtils'
+import { actorFromRequest } from '../requestActor'
 
 /** Rede da sessão do analista e do gestor nos mocks. */
 export const mockNetworkId = '0199e3a0-0000-7000-8000-000000000001'
@@ -55,9 +56,7 @@ function nextId() {
   return id
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
+
 
 function problem(status: number, detail: string, code: string, extra?: Record<string, unknown>) {
   return HttpResponse.json({ status, title: detail, detail, code, ...extra }, { status })
@@ -74,8 +73,7 @@ const notFound = () => problem(404, 'Cadastro não encontrado.', 'NOT_FOUND')
 
 /** Escrita é só do administrador. Leitura vale para os três papéis. */
 function forbidWrite(request: Request) {
-  const token = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''
-  const payload = token ? parseMockJwt(token) : null
+  const payload = actorFromRequest(request)
   if (!payload) return problem(401, 'Sessão inválida.', 'AUTH_UNAUTHORIZED')
   if (payload.role !== 'administrador') return problem(403, 'Seu perfil não pode alterar cadastros.', 'AUTH_FORBIDDEN_ROLE')
   return null

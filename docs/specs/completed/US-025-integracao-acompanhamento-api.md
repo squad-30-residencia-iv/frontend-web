@@ -1,4 +1,4 @@
-# Especificação Técnica: US-025 — Integração das telas de acompanhamento
+# Especificação Técnica: US-025B — Integração das telas de acompanhamento
 
 > Status: Completed  
 > História de Usuário Relacionada: EP-03 / backend GH-050  

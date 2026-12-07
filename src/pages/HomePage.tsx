@@ -9,7 +9,6 @@ import { Button } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Loading } from '../components/ui/Loading'
 import { useAuth } from '../contexts/AuthContext'
-import { currentUser } from '../data/currentUser'
 import { loadHomeFromSession } from '../services/campaigns'
 import { navigate } from '../navigation/navigate'
 import { formatPortalRole } from '../services/auth.types'
@@ -38,7 +37,7 @@ export function HomePage({ loadOverview = loadHomeFromSession }: HomePageProps) 
         role: formatPortalRole(user.role),
         avatarUrl: undefined,
       }
-    : currentUser
+    : null
 
   useEffect(() => {
     let cancelled = false

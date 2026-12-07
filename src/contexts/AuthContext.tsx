@@ -7,16 +7,21 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { useFeedback } from '../components/ui/useFeedback'
 import { setUnauthorizedHandler } from '../services/api'
-import { loginRequest } from '../services/auth'
+import { loginRequest, logoutRequest } from '../services/auth'
 import type { AuthUser, LoginCredentials } from '../services/auth.types'
 import {
   clearSession,
+  EXPIRES_AT_KEY,
   getStoredUser,
-  getValidToken,
+  isSessionActive,
+  remainingSessionMs,
   saveSession,
+  USER_KEY,
 } from '../services/tokenStorage'
 import { replaceRoute } from '../navigation/replaceRoute'
+import { safeInternalPath } from '../navigation/safeRedirect'
 
 export interface AuthContextValue {
   user: AuthUser | null
@@ -28,23 +33,14 @@ export interface AuthContextValue {
 
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
-function sanitizeRedirectPath(path: string | null): string {
-  if (!path) return '/home'
-  // Garante que é um caminho interno seguro (começa com / e não com // ou protocolo)
-  if (path.startsWith('/') && !path.startsWith('//') && !path.includes(':')) {
-    return path
-  }
-  return '/home'
-}
-
 export interface AuthProviderProps {
   children: ReactNode
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
+  const feedback = useFeedback()
   const [user, setUser] = useState<AuthUser | null>(() => {
-    const validToken = getValidToken()
-    if (!validToken) {
+    if (!isSessionActive()) {
       clearSession()
       return null
     }
@@ -53,37 +49,90 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const [isLoading, setIsLoading] = useState(false)
 
-  // Registra o handler para 401 disparado pelos interceptores do Axios
-  useEffect(() => {
-    setUnauthorizedHandler(() => {
-      clearSession()
-      setUser(null)
-      const current = window.location.pathname + window.location.search
-      const fromParam = encodeURIComponent(current)
-      replaceRoute(`/login?from=${fromParam}`)
-    })
+  const endSession = useCallback((expired: boolean) => {
+    clearSession()
+    setUser(null)
+    if (expired) {
+      feedback.warning({ title: 'Sessão expirada', description: 'Entre novamente para continuar.' })
+    }
+    if (window.location.pathname !== '/login') {
+      const current = safeInternalPath(
+        window.location.pathname + window.location.search + window.location.hash,
+      )
+      replaceRoute(`/login?from=${encodeURIComponent(current)}`)
+    }
+  }, [feedback])
 
+  useEffect(() => {
+    setUnauthorizedHandler(() => endSession(false))
     return () => {
       setUnauthorizedHandler(null)
     }
-  }, [])
+  }, [endSession])
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const revalidate = (announceExpiry: boolean) => {
+      clearTimeout(timer)
+      if (!isSessionActive()) {
+        if (user) endSession(announceExpiry)
+        return
+      }
+      const storedUser = getStoredUser()
+      if (!storedUser) {
+        if (user) endSession(announceExpiry)
+        return
+      }
+      setUser(current => JSON.stringify(current) === JSON.stringify(storedUser) ? current : storedUser)
+      const remaining = remainingSessionMs() ?? 0
+      const maxDelay = 2_147_483_647
+      if (remaining > maxDelay) {
+        timer = setTimeout(() => revalidate(false), maxDelay)
+        return
+      }
+      timer = setTimeout(() => {
+        void logoutRequest()
+        endSession(true)
+      }, Math.max(remaining, 0))
+    }
+    const onStorage = (event: StorageEvent) => {
+      if (event.storageArea === localStorage &&
+        (event.key === null || event.key === USER_KEY || event.key === EXPIRES_AT_KEY)) {
+        revalidate(false)
+      }
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') revalidate(true)
+    }
+    const onFocus = () => revalidate(true)
+    revalidate(true)
+    window.addEventListener('storage', onStorage)
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('storage', onStorage)
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [user, endSession])
 
   const login = useCallback(async (credentials: LoginCredentials) => {
+    const target = safeInternalPath(new URLSearchParams(window.location.search).get('from'))
     setIsLoading(true)
     try {
       const response = await loginRequest(credentials)
-      saveSession(response.token, response.user)
+      saveSession(response.user, response.expiresIn)
       setUser(response.user)
 
-      const searchParams = new URLSearchParams(window.location.search)
-      const from = sanitizeRedirectPath(searchParams.get('from'))
-      replaceRoute(from)
+      replaceRoute(target)
     } finally {
       setIsLoading(false)
     }
   }, [])
 
   const logout = useCallback(async () => {
+    await logoutRequest()
     clearSession()
     setUser(null)
     replaceRoute('/login')
@@ -92,7 +141,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
-      isAuthenticated: Boolean(user && getValidToken()),
+      isAuthenticated: Boolean(user && isSessionActive()),
       isLoading,
       login,
       logout,

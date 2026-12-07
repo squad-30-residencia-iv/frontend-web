@@ -1,4 +1,6 @@
+import { isRecord } from '../lib/guards'
 import { api } from './api'
+import { clearNetworkStoresCache } from './catalog'
 import { toProblemError } from './problemDetails'
 import type { RegistryImportLine } from '../data/registryImport'
 import {
@@ -24,9 +26,7 @@ const resourcePaths: Record<RegistryEntity, string> = {
 const genericLoadMessage = 'Não foi possível carregar a lista. Tente novamente.'
 const genericSaveMessage = 'Não foi possível gravar o cadastro. Tente novamente.'
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
+
 
 function isStoreChannel(value: unknown): value is StoreChannel {
   return typeof value === 'string' && (storeChannels as readonly string[]).includes(value)
@@ -147,6 +147,7 @@ function updateBody(entity: RegistryEntity, values: RegistryFormValues, isActive
 async function send(request: () => Promise<unknown>) {
   try {
     await request()
+    clearNetworkStoresCache()
   } catch (error) {
     throw toProblemError(error, genericSaveMessage)
   }
@@ -193,6 +194,7 @@ export async function importStores(
 ): Promise<number> {
   try {
     const { data } = await api.post<unknown>(`${resourcePaths.store}/import`, { regionId, channels, establishments })
+    clearNetworkStoresCache()
     return readCreated(data, establishments.length)
   } catch (error) {
     throw toProblemError(error, genericSaveMessage)

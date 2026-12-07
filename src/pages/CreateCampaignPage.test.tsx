@@ -6,14 +6,15 @@ import { AuthProvider } from '../contexts/AuthContext'
 import { CreateCampaignPage } from './CreateCampaignPage'
 import { FeedbackProvider } from '../components/ui/FeedbackProvider'
 import { campaignDraftStorageKey, initialCampaignDraft, localDateTimeValue } from '../data/campaignDraft'
-import { generateMockJwt } from '../mocks/jwtUtils'
-import { mockUsers } from '../mocks/handlers/auth'
 import { api } from '../services/api'
-import { TOKEN_KEY, USER_KEY } from '../services/tokenStorage'
+import { signInForTest } from '../test/session'
 import { clearToasts } from '../test/clearToasts'
 import { http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
 import { AppWithoutSessionGuard } from '../test/routes'
+import { installCampaignTestClock } from '../test/campaignClock'
+
+installCampaignTestClock()
 
 beforeAll(() => {
   vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn() })
@@ -31,18 +32,18 @@ describe('Criação de campanha', () => {
   it('navega da listagem e mantém o login acessível', async () => {
     window.history.replaceState(null, '', '/campanhas')
     const user = setup()
-    await user.click(screen.getByRole('button', { name: 'Nova campanha' }))
+    await user.click(await screen.findByRole('button', { name: 'Nova campanha' }))
     expect(window.location.pathname).toBe('/campanhas/nova')
-    expect(screen.getByRole('heading', { name: 'Criar nova campanha' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Criar nova campanha' })).toBeVisible()
     await user.click(within(screen.getByRole('navigation', { name: 'Caminho' })).getByRole('link', { name: 'Campanhas' }))
     expect(screen.getByRole('heading', { name: 'Gerenciamento de Campanhas' })).toBeVisible()
     act(() => { window.history.pushState(null, '', '/'); window.dispatchEvent(new PopStateEvent('popstate')) })
     expect(screen.getByRole('heading', { name: 'Bem-vindo de volta!' })).toBeVisible()
   })
 
-  it('abre a URL diretamente e mostra campos, datas e etapa atual', () => {
+  it('abre a URL diretamente e mostra campos, datas e etapa atual', async () => {
     setup()
-    expect(screen.getByRole('textbox', { name: 'Nome da campanha' })).toBeRequired()
+    expect(await screen.findByRole('textbox', { name: 'Nome da campanha' })).toBeRequired()
     expect(screen.getByLabelText('Início da vigência')).toHaveValue(localDateTimeValue())
     expect(screen.getByLabelText('Fim da vigência')).toHaveValue('')
     expect(screen.getByRole('spinbutton', { name: 'Duração' })).toHaveValue(30)
@@ -110,7 +111,7 @@ describe('Criação de campanha', () => {
     expect(window.location.pathname).toBe('/campanhas/nova')
     await user.click(within(dialog).getByRole('button', { name: 'Descartar alterações' }))
     expect(window.location.pathname).toBe('/home')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Olá, Lucas!' })).toBeVisible()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Olá!' })).toBeVisible()
   })
 
   it('confirma descarte, permite cancelar e devolve foco', async () => {
@@ -848,7 +849,7 @@ describe('Revisão geral', () => {
     expect(within(progress).getByText('Onde vale').closest('li')).toHaveTextContent('concluída')
     const information = screen.getByRole('region', { name: 'Informações' })
     expect(information).toHaveTextContent('Campanha de escopo')
-    expect(information).toHaveTextContent('01/12/2026 08:00 a 31/12/2026 23:59')
+     expect(information).toHaveTextContent('20/12/2026 08:00 a 31/12/2026 23:59')
     expect(information).toHaveTextContent('30 dias após a emissão')
     expect(information).not.toHaveTextContent('Toda a rede')
     const scope = screen.getByRole('region', { name: 'Onde a campanha vale' })
@@ -982,9 +983,7 @@ async function continueToReview(user: ReturnType<typeof userEvent.setup>) {
 
 describe('Rascunho na API', () => {
   it('avisa sobre teto sem suporte e mantém o rascunho sem iniciar gravação', async () => {
-    const analyst = mockUsers['analista@portal.dev'].user
-    localStorage.setItem(TOKEN_KEY, generateMockJwt(analyst, 3600))
-    localStorage.setItem(USER_KEY, JSON.stringify(analyst))
+    signInForTest()
     rememberDraft('Campanha com teto')
     const stored = JSON.parse(localStorage.getItem(campaignDraftStorageKey) ?? '{}')
     stored.benefits.maximumDiscount = '100,00'
@@ -1004,22 +1003,19 @@ describe('Rascunho na API', () => {
   })
 
   it('analista grava a campanha e a vê na listagem', async () => {
-    const analyst = mockUsers['analista@portal.dev'].user
-    localStorage.setItem(TOKEN_KEY, generateMockJwt(analyst, 3600))
-    localStorage.setItem(USER_KEY, JSON.stringify(analyst))
+    signInForTest()
     rememberDraft('Campanha da API')
     const user = userEvent.setup()
     render(<AuthProvider><App /><FeedbackProvider /></AuthProvider>)
     await continueToReview(user)
     expect(screen.getByText(/ficam só neste navegador/)).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Salvar campanha' }))
+    expect(await screen.findByRole('heading', { name: 'Gerenciamento de Campanhas' })).toBeVisible()
     expect(await screen.findByRole('link', { name: 'Campanha da API' })).toBeVisible()
   })
 
   it('mostra os códigos recusados no 422 do PUT items', async () => {
-    const analyst = mockUsers['analista@portal.dev'].user
-    localStorage.setItem(TOKEN_KEY, generateMockJwt(analyst, 3600))
-    localStorage.setItem(USER_KEY, JSON.stringify(analyst))
+    signInForTest()
     rememberDraft('Campanha com código inválido')
     const stored = JSON.parse(localStorage.getItem(campaignDraftStorageKey) ?? '{}')
     stored.benefits.application = 'specific'
@@ -1042,9 +1038,7 @@ describe('Rascunho na API', () => {
   })
 
   it('administrador não chama a API', async () => {
-    const admin = mockUsers['admin@portal.dev'].user
-    localStorage.setItem(TOKEN_KEY, generateMockJwt(admin, 3600))
-    localStorage.setItem(USER_KEY, JSON.stringify(admin))
+    signInForTest('admin@portal.dev')
     rememberDraft('Campanha do administrador')
     const post = vi.spyOn(api, 'post')
     const user = userEvent.setup()
