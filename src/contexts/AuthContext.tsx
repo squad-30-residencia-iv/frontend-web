@@ -12,11 +12,15 @@ import { loginRequest } from '../services/auth'
 import type { AuthUser, LoginCredentials } from '../services/auth.types'
 import {
   clearSession,
+  decodeJwtPayload,
   getStoredUser,
   getValidToken,
   saveSession,
+  TOKEN_KEY,
+  USER_KEY,
 } from '../services/tokenStorage'
 import { replaceRoute } from '../navigation/replaceRoute'
+import { safeInternalPath } from '../navigation/safeRedirect'
 
 export interface AuthContextValue {
   user: AuthUser | null
@@ -27,15 +31,6 @@ export interface AuthContextValue {
 }
 
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined)
-
-function sanitizeRedirectPath(path: string | null): string {
-  if (!path) return '/home'
-  // Garante que é um caminho interno seguro (começa com / e não com // ou protocolo)
-  if (path.startsWith('/') && !path.startsWith('//') && !path.includes(':')) {
-    return path
-  }
-  return '/home'
-}
 
 export interface AuthProviderProps {
   children: ReactNode
@@ -53,31 +48,69 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const [isLoading, setIsLoading] = useState(false)
 
-  // Registra o handler para 401 disparado pelos interceptores do Axios
-  useEffect(() => {
-    setUnauthorizedHandler(() => {
-      clearSession()
-      setUser(null)
-      const current = window.location.pathname + window.location.search
-      const fromParam = encodeURIComponent(current)
-      replaceRoute(`/login?from=${fromParam}`)
-    })
-
-    return () => {
-      setUnauthorizedHandler(null)
+  const expireSession = useCallback(() => {
+    clearSession()
+    setUser(null)
+    if (window.location.pathname !== '/login') {
+      const current = safeInternalPath(
+        window.location.pathname + window.location.search + window.location.hash,
+      )
+      replaceRoute(`/login?from=${encodeURIComponent(current)}`)
     }
   }, [])
 
+  // Revalida inclusive após suspensão da aba e mudanças em outra janela.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const revalidate = () => {
+      clearTimeout(timer)
+      const token = getValidToken()
+      const storedUser = token ? getStoredUser() : null
+      if (!token || !storedUser) {
+        if (user) expireSession()
+        return
+      }
+      setUser(current => JSON.stringify(current) === JSON.stringify(storedUser) ? current : storedUser)
+      const payload = decodeJwtPayload(token)
+      if (payload) {
+        timer = setTimeout(revalidate, Math.min(payload.exp * 1000 - Date.now(), 2_147_483_647))
+      }
+    }
+    const onStorage = (event: StorageEvent) => {
+      if (event.storageArea === localStorage &&
+        (event.key === null || event.key === TOKEN_KEY || event.key === USER_KEY)) revalidate()
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') revalidate()
+    }
+    revalidate()
+    window.addEventListener('storage', onStorage)
+    window.addEventListener('focus', revalidate)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('storage', onStorage)
+      window.removeEventListener('focus', revalidate)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [user, expireSession])
+
+  useEffect(() => {
+    setUnauthorizedHandler(expireSession)
+    return () => {
+      setUnauthorizedHandler(null)
+    }
+  }, [expireSession])
+
   const login = useCallback(async (credentials: LoginCredentials) => {
+    const target = safeInternalPath(new URLSearchParams(window.location.search).get('from'))
     setIsLoading(true)
     try {
       const response = await loginRequest(credentials)
       saveSession(response.token, response.user)
       setUser(response.user)
 
-      const searchParams = new URLSearchParams(window.location.search)
-      const from = sanitizeRedirectPath(searchParams.get('from'))
-      replaceRoute(from)
+      replaceRoute(target)
     } finally {
       setIsLoading(false)
     }

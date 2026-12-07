@@ -1,4 +1,4 @@
-# Especificacao Tecnica: US-024 - Uso da campanha e aplicacoes na API
+# Especificacao Tecnica: US-024A - Uso da campanha e aplicacoes na API
 
 > Status: Completed
 > Historia de Usuario Relacionada: issue #45 e issue #48

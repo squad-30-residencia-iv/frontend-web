@@ -1,4 +1,4 @@
-# US-027 — Lote por grupos de clientes
+# US-027B — Lote por grupos de clientes
 
 Pedido aprovado: substituir importação de CPFs pela seleção múltipla de grupos já cadastrados, mostrar grupos selecionados e permitir agregar/remover. Retirar as frases explicativas do lote.
 

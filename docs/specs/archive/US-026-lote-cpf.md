@@ -1,3 +1,5 @@
+> Arquivada: versão substituída. Consulte o [índice de specs](../README.md) e o [estado vigente](../../PROJECT_STATE.md); checklists abaixo são históricos.
+
 > Versão anterior, substituída pela seleção de grupos da US-027. O fluxo CSV não está mais disponível.
 
 # US-026 — Prévia de lote por CSV de CPFs

@@ -1,4 +1,4 @@
-# US-016 — Ciclo de aprovação de campanhas com mock
+# US-016B — Ciclo de aprovação de campanhas com mock
 
 Branch atual: feat/09_UI-com-mock (o pedido mencionou fear/09_UI-com-mock). Reutilizar a arquitetura, menu, Modal/ConfirmationModal, Button e feedback compartilhados, sem HTTP nem integração de autenticação.
 

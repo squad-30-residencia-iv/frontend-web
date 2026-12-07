@@ -39,6 +39,14 @@
   line-height: 1.2;
 }
 
+.applications-summary-card .applications-summary-active {
+  color: var(--success);
+}
+
+.applications-summary-card .applications-summary-inactive {
+  color: var(--muted);
+}
+
 /* Barra de Filtros e Rede */
 .applications-controls {
   display: flex;

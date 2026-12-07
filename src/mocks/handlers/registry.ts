@@ -1,3 +1,4 @@
+import { isRecord } from '../../lib/guards'
 import { http, HttpResponse } from 'msw'
 import { parseMockJwt } from '../jwtUtils'
 
@@ -55,9 +56,7 @@ function nextId() {
   return id
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
+
 
 function problem(status: number, detail: string, code: string, extra?: Record<string, unknown>) {
   return HttpResponse.json({ status, title: detail, detail, code, ...extra }, { status })

@@ -1,4 +1,4 @@
-# Especificação Técnica: US-027 - Histórico do voucher
+# Especificação Técnica: US-027A - Histórico do voucher
 
 > Status: Completed
 > História de Usuário Relacionada: https://github.com/squad-30-residencia-iv/frontend-web/issues/27

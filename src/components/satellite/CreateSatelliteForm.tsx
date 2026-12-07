@@ -154,6 +154,7 @@ export function CreateSatelliteForm({
                 <label key={option.value} className="satellite-scope-checkbox-label">
                   <input
                     type="checkbox"
+                    aria-label={option.label}
                     className="satellite-scope-checkbox"
                     checked={isChecked}
                     onChange={() => toggleScope(option.value)}
