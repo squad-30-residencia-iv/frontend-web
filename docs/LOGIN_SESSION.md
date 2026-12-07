@@ -17,3 +17,7 @@ LoginPage, Brand e CampaignIllustration usam classes semânticas e CSS adjacente
 Mantidos o breakpoint de 48rem, a divisão desktop 49,4%/50,6%, o formulário e a ilustração oculta em telas menores. O texto auxiliar passa a 0,875rem (14px com raiz de 16px) e a assinatura da marca tem mínimo de 0,75rem. Títulos admitem quebra de palavras ao ampliar texto. Aplicações e a mensagem de acesso negado também usam classes no lugar de inline.
 
 Os testes validam o comportamento; o build valida a compilação dos estilos. Tokens e classes foram conferidos no CSS de produção. A inspeção visual desktop/mobile não foi realizada: o host de navegador retornou indisponibilidade. Isso não constitui comprovação visual de responsividade ou conformidade WCAG.
+
+## Expiração reativa — F-12 / US-052
+
+AuthProvider agenda a expiração pelo exp do JWT, limpa a sessão e retorna ao login com caminho interno seguro (query/hash preservados). O temporizador é limitado ao máximo do navegador e reprogramado para tokens longos. Foco e retorno à aba revalidam a sessão após suspensão; eventos de storage sincronizam a sessão entre abas. Timers e listeners são removidos ao desmontar ou trocar usuário. O interceptor 401 reutiliza a mesma invalidação. Não há refresh nem revogação remota; a API continua responsável pela autorização.

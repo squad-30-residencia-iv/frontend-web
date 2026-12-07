@@ -1,9 +1,9 @@
 # Estado atual — Portal de Campanhas
-Atualizado em 2026-12-06 (US-051). Fonte de navegação documental: [docs/README](README.md). Histórico anterior em [snapshot arquivado](archive/PROJECT_STATE-2026-12-06.md).
+Atualizado em 2026-12-07 (US-052). Fonte de navegação documental: [docs/README](README.md). Histórico anterior em [snapshot arquivado](archive/PROJECT_STATE-2026-12-06.md).
 
 ## Funcionamento vigente
 - React Router com rotas protegidas, 404 e páginas internas sob demanda; Home tem cabeçalho próprio. Papéis vêm da sessão, sem gestor padrão.
-- Login JWT usa services/api e VITE_API_BASE_URL; VITE_USE_MOCK seleciona MSW em desenvolvimento. Logout local; não há auth/me ou logout remoto.
+- Login JWT usa services/api e VITE_API_BASE_URL; VITE_USE_MOCK seleciona MSW em desenvolvimento. Expiração reativa e sincronização entre abas; logout local, sem auth/me ou logout remoto.
 - Home/gerenciamento consultam a rede da sessão. Campanhas reais usam Guid e status da API; edição somente em rascunho, duplicação fora dele.
 - Analista submete; gestor aprova/reprova; ambos pausam ativa e encerram ativa/pausada, com confirmação e feedback. Sem reativação.
 - Wizard tem seis etapas: informações, benefícios/quantidade, regras/público, onde vale, uso do voucher e revisão. Salva rascunho na API com retomada de gravação parcial.
@@ -15,7 +15,7 @@ Atualizado em 2026-12-06 (US-051). Fonte de navegação documental: [docs/README
 - Login usa CSS semântico/tokens; fonte auxiliar ampliada. Inline de ProtectedRoute e Aplicações foi substituído por classes.
 
 ## Validação e processo
-- npm run verify executa tipos, lint sem avisos e testes; npm run build gera produção. Validação atual: 545 testes/59 arquivos, tipos, lint e build aprovados na US-051.
+- npm run verify executa tipos, lint sem avisos e testes; npm run build gera produção. Validação atual: 550 testes/59 arquivos, tipos, lint e build aprovados na US-052.
 - CI executa auditoria de produção, verify e build. Hooks locais são instalados explicitamente; falha técnica bloqueia, ausência de mudança documental apenas avisa (US-050 concluída).
 - agents.md é a única fonte de instruções. Índices de [specs](specs/README.md) e [código](CODE_MAP.md) são gerados; arquivos históricos não definem o comportamento atual.
 
@@ -29,6 +29,6 @@ Atualizado em 2026-12-06 (US-051). Fonte de navegação documental: [docs/README
 - ESLint 9 mantido por compatibilidade do plugin a11y; migração depende de suporte. ws de desenvolvimento atualizado na US-051; auditoria completa sem alertas, conforme [lint](FRONTEND_LINT.md).
 
 ## Último bloco
-- US-051: atualização compatível do ws e remoção do CSS órfão campaign-change; verify/build aprovados e auditoria completa sem alertas; sem alteração de regras ou backend.
+- US-052 (F-12): sessão expira sem aguardar HTTP, revalida ao voltar à aba e sincroniza alterações entre abas. Timers/listeners têm limpeza; backend preservado.
 - Blocos da lista inicial do Grupo 4 implementados; F-22 permanece mitigado no front e a revisão visual US-049 segue pendente. Demais achados do relatório completo não entram automaticamente neste escopo.
 - Próximas mudanças devem atualizar fatos/pendências relevantes, sem acrescentar diário a este arquivo. Consultar detalhes na spec e no PR.
