@@ -37,4 +37,6 @@ O instalador configura apenas core.hooksPath local e a permissão de execução 
 
 ## Contribuir
 
+Deploy na Vercel: confira [segurança e variáveis do host](docs/VERCEL_SECURITY.md) antes de publicar; VITE_API_BASE_URL deve ser HTTPS nos ambientes hospedados.
+
 Instruções em [agents.md](agents.md), índice de [specs](docs/specs/README.md) e [documentação](docs/README.md). Preserve contratos, padrões visuais e testes. Histórico em docs/archive e specs/archive é referência temporal, não estado atual.

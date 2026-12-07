@@ -68,3 +68,5 @@ Completed registra entregas históricas, não substitui o [estado vigente](../PR
 | US-050 | [US-050-documentacao-e-hooks.md](completed/US-050-documentacao-e-hooks.md) | Entrega registrada |
 | US-051 | [US-051-fechamento-auditoria-front.md](completed/US-051-fechamento-auditoria-front.md) | Entrega registrada |
 | US-052 | [US-052-expiracao-sessao.md](completed/US-052-expiracao-sessao.md) | Entrega registrada |
+| US-053 | [US-053-seguranca-vercel.md](completed/US-053-seguranca-vercel.md) | Entrega registrada |
+| US-054 | [US-054-validacao-aplicacoes-satelite.md](completed/US-054-validacao-aplicacoes-satelite.md) | Entrega registrada |

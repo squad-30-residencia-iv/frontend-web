@@ -4,6 +4,7 @@ Comece pelo [estado atual](PROJECT_STATE.md), [guia de agentes](../agents.md) e 
 
 ## Guias atuais
 - [Rotas e guards](ROUTING.md), [módulos e helpers](FRONTEND_MODULES.md), [lint e CI](FRONTEND_LINT.md).
+- [Cabeçalhos de segurança e deploy na Vercel](VERCEL_SECURITY.md).
 - [Login e estilos](LOGIN_SESSION.md), [Home](HOME.md), [ciclo de campanhas](CAMPAIGN_WORKFLOW.md).
 - [Integração de campanhas](CAMPAIGN_API_INTEGRATION.md), [lote por grupos](CAMPAIGN_BATCH_GROUPS.md), [uso no resgate](CAMPAIGN_REDEMPTION.md).
 - [Relatórios](REPORTS.md), [Auditoria](AUDIT.md), [detalhes da operação](AUDIT_OPERATION_DETAILS.md), [Vouchers](VOUCHER_LOOKUP.md) e [histórico](VOUCHER_HISTORY.md).

@@ -1,5 +1,6 @@
 /** Escopos disponíveis para aplicações satélite. */
-export type SatelliteScope = 'campaigns:read' | 'vouchers:issue' | 'vouchers:redeem'
+export const satelliteScopes = ['campaigns:read', 'vouchers:issue', 'vouchers:redeem'] as const
+export type SatelliteScope = typeof satelliteScopes[number]
 
 /** Aplicação satélite retornada pela API (sem segredo). */
 export interface SatelliteApp {
