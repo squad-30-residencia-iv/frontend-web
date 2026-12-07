@@ -125,7 +125,7 @@ describe('Relatórios na sessão autenticada', () => {
   })
 
   it('exporta UTF-8 com os filtros aplicados, sem usar edições pendentes nem filtros ignorados', async () => {
-    const create = vi.fn((_blob: Blob) => 'blob:reports')
+    const create = vi.fn<(blob: Blob) => string>(() => 'blob:reports')
     const revoke = vi.fn()
     const originalCreate = URL.createObjectURL
     const originalRevoke = URL.revokeObjectURL

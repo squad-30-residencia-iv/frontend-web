@@ -1,3 +1,4 @@
+import { isRecord } from '../lib/guards'
 import { api } from './api'
 import { toProblemError } from './problemDetails'
 
@@ -12,9 +13,7 @@ export interface CustomerGroup {
 const loadMessage = 'Não foi possível carregar os grupos.'
 const saveMessage = 'Não foi possível gravar o grupo.'
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
+
 
 function readGroup(value: unknown): CustomerGroup | null {
   if (!isRecord(value) || typeof value.id !== 'string' || typeof value.name !== 'string' || typeof value.isActive !== 'boolean') return null

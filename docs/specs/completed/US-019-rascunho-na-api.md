@@ -1,4 +1,4 @@
-# Especificacao Tecnica: US-019 - Rascunho, seletores e detalhe na API
+# Especificacao Tecnica: US-019B - Rascunho, seletores e detalhe na API
 
 > Status: Completed
 > Historia de Usuario Relacionada: US-01.1, US-01.2, US-01.3, US-01.4, US-01.5, US-01.7, US-01.9 e US-01.12

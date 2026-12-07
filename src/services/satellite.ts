@@ -1,59 +1,49 @@
 import { api } from './api'
+import { isRecord } from '../lib/guards'
+import { satelliteScopes } from '../types/satellite'
 import type {
   CreateSatelliteAppPayload,
   CreateSatelliteAppResponse,
   RotateSecretResponse,
   SatelliteApp,
-  SatelliteScope,
 } from '../types/satellite'
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
+const invalidResponse = () => new Error('A API retornou dados inválidos da aplicação satélite. Tente novamente.')
+
+function nonEmpty(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0
 }
 
-function readScopes(value: unknown): SatelliteScope[] | null {
-  if (!Array.isArray(value)) return null
-  const scopes: SatelliteScope[] = []
-  for (const item of value) {
-    if (item !== 'campaigns:read' && item !== 'vouchers:issue' && item !== 'vouchers:redeem') return null
-    scopes.push(item)
+function parseApp(value: unknown): SatelliteApp {
+  if (!isRecord(value)) throw invalidResponse()
+  const active = value.isActive !== undefined ? value.isActive : value.active
+  if (!nonEmpty(value.id) || !nonEmpty(value.name) || !nonEmpty(value.clientId) ||
+    !nonEmpty(value.networkId) || typeof active !== 'boolean' ||
+    (value.active !== undefined && value.active !== active) ||
+    !nonEmpty(value.createdAt) || !/^\d{4}-\d{2}-\d{2}T/u.test(value.createdAt) ||
+    !Number.isFinite(Date.parse(value.createdAt)) || !Array.isArray(value.scopes)) throw invalidResponse()
+  const scopes = value.scopes.map((scope: unknown) => {
+    const known = satelliteScopes.find(allowed => allowed === scope)
+    if (!known) throw invalidResponse()
+    return known
+  })
+  return {
+    id: value.id, name: value.name, clientId: value.clientId,
+    networkId: value.networkId, scopes, active, createdAt: value.createdAt,
   }
-  return scopes
 }
 
-/** JSON da API (QUA-07): `isActive` e `clientSecret`. Sem `active` nem `newSecret`. */
+/** JSON da API (QUA-07 / US-054): `isActive` canônico; `active` só como alias se não conflitar. */
 export function parseSatelliteApp(value: unknown): SatelliteApp | null {
-  if (!isRecord(value) || typeof value.id !== 'string' || typeof value.name !== 'string'
-    || typeof value.clientId !== 'string' || typeof value.networkId !== 'string'
-    || typeof value.createdAt !== 'string' || typeof value.isActive !== 'boolean') {
+  try {
+    return parseApp(value)
+  } catch {
     return null
   }
-  const scopes = readScopes(value.scopes)
-  if (!scopes) return null
-  return {
-    id: value.id,
-    name: value.name,
-    clientId: value.clientId,
-    networkId: value.networkId,
-    scopes,
-    active: value.isActive,
-    createdAt: value.createdAt,
-  }
 }
 
-function parseCreateResponse(value: unknown): CreateSatelliteAppResponse {
-  if (!isRecord(value) || typeof value.clientSecret !== 'string') {
-    throw new Error('Resposta inesperada do servidor.')
-  }
-  const app = parseSatelliteApp(value.app)
-  if (!app) throw new Error('Resposta inesperada do servidor.')
-  return { app, clientSecret: value.clientSecret }
-}
-
-function parseRotateResponse(value: unknown): RotateSecretResponse {
-  if (!isRecord(value) || typeof value.clientSecret !== 'string') {
-    throw new Error('Resposta inesperada do servidor.')
-  }
+function parseSecret(value: unknown): RotateSecretResponse {
+  if (!isRecord(value) || !nonEmpty(value.clientSecret)) throw invalidResponse()
   return { clientSecret: value.clientSecret }
 }
 
@@ -62,10 +52,10 @@ export async function fetchSatelliteApps(networkId: string): Promise<SatelliteAp
   const { data } = await api.get<unknown>('/api/v1/satellite/apps', {
     params: { networkId },
   })
-  if (!Array.isArray(data)) throw new Error('Resposta inesperada do servidor.')
-  const apps = data.map(parseSatelliteApp)
-  if (apps.some(app => app === null)) throw new Error('Resposta inesperada do servidor.')
-  return apps as SatelliteApp[]
+  if (!Array.isArray(data)) throw invalidResponse()
+  const apps = data.map(parseApp)
+  if (apps.some(app => app.networkId !== networkId)) throw invalidResponse()
+  return apps
 }
 
 /** Cria aplicação satélite — retorna app + segredo (exibido uma única vez). */
@@ -73,14 +63,17 @@ export async function createSatelliteApp(
   payload: CreateSatelliteAppPayload,
 ): Promise<CreateSatelliteAppResponse> {
   const { data } = await api.post<unknown>('/api/v1/satellite/apps', payload)
-  return parseCreateResponse(data)
+  if (!isRecord(data)) throw invalidResponse()
+  const app = parseApp(data.app)
+  if (app.networkId !== payload.networkId) throw invalidResponse()
+  return { app, ...parseSecret(data) }
 }
 
 /** Inativa uma aplicação satélite. */
 export async function deactivateSatelliteApp(appId: string): Promise<SatelliteApp> {
   const { data } = await api.patch<unknown>(`/api/v1/satellite/apps/${encodeURIComponent(appId)}/deactivate`)
-  const app = parseSatelliteApp(data)
-  if (!app) throw new Error('Resposta inesperada do servidor.')
+  const app = parseApp(data)
+  if (app.id !== appId || app.active) throw invalidResponse()
   return app
 }
 
@@ -89,5 +82,5 @@ export async function rotateSatelliteSecret(appId: string): Promise<RotateSecret
   const { data } = await api.post<unknown>(
     `/api/v1/satellite/apps/${encodeURIComponent(appId)}/rotate-secret`,
   )
-  return parseRotateResponse(data)
+  return parseSecret(data)
 }

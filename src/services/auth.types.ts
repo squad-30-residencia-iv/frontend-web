@@ -1,3 +1,4 @@
+import { isRecord } from '../lib/guards'
 export type UserRole = 'analista' | 'gestor' | 'administrador'
 
 /** Usuário da sessão. `networkId` é nulo para o administrador da plataforma. */
@@ -45,9 +46,7 @@ export interface ApiErrorBody {
 
 const USER_ROLES: readonly string[] = ['analista', 'gestor', 'administrador']
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
+
 
 function isUserRole(value: unknown): value is UserRole {
   return typeof value === 'string' && USER_ROLES.includes(value)

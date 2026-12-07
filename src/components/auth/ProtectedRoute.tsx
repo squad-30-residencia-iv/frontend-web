@@ -2,6 +2,7 @@ import { useContext, useEffect, type ReactNode } from 'react'
 import { AuthContext } from '../../contexts/AuthContext'
 import { replaceRoute } from '../../navigation/replaceRoute'
 import type { UserRole } from '../../services/auth.types'
+import './ProtectedRoute.css'
 
 export interface ProtectedRouteProps {
   children: ReactNode
@@ -32,7 +33,7 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
     return (
-      <main style={{ padding: '2rem', textAlign: 'center' }}>
+      <main className="protected-route-message">
         <h2>Acesso não autorizado</h2>
         <p>Seu perfil não possui permissão para acessar esta área.</p>
       </main>

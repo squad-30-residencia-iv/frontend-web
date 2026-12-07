@@ -1,0 +1,16 @@
+.campaign-illustration {
+  display: none;
+  width: 100%;
+  height: auto;
+  max-height: 57vh;
+  margin-top: 1.5rem;
+  margin-bottom: 2vh;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+@media (min-width: 48rem) {
+  .campaign-illustration {
+    display: block;
+  }
+}

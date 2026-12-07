@@ -13,12 +13,15 @@ import { loginRequest, logoutRequest } from '../services/auth'
 import type { AuthUser, LoginCredentials } from '../services/auth.types'
 import {
   clearSession,
+  EXPIRES_AT_KEY,
   getStoredUser,
   isSessionActive,
   remainingSessionMs,
   saveSession,
+  USER_KEY,
 } from '../services/tokenStorage'
 import { replaceRoute } from '../navigation/replaceRoute'
+import { safeInternalPath } from '../navigation/safeRedirect'
 
 export interface AuthContextValue {
   user: AuthUser | null
@@ -29,15 +32,6 @@ export interface AuthContextValue {
 }
 
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined)
-
-function sanitizeRedirectPath(path: string | null): string {
-  if (!path) return '/home'
-  // Garante que é um caminho interno seguro (começa com / e não com // ou protocolo)
-  if (path.startsWith('/') && !path.startsWith('//') && !path.includes(':')) {
-    return path
-  }
-  return '/home'
-}
 
 export interface AuthProviderProps {
   children: ReactNode
@@ -61,51 +55,72 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (expired) {
       feedback.warning({ title: 'Sessão expirada', description: 'Entre novamente para continuar.' })
     }
-    replaceRoute('/login')
+    if (window.location.pathname !== '/login') {
+      const current = safeInternalPath(
+        window.location.pathname + window.location.search + window.location.hash,
+      )
+      replaceRoute(`/login?from=${encodeURIComponent(current)}`)
+    }
   }, [feedback])
 
   useEffect(() => {
-    setUnauthorizedHandler(() => {
-      clearSession()
-      setUser(null)
-      const current = window.location.pathname + window.location.search
-      const fromParam = encodeURIComponent(current)
-      replaceRoute(`/login?from=${fromParam}`)
-    })
-
+    setUnauthorizedHandler(() => endSession(false))
     return () => {
       setUnauthorizedHandler(null)
     }
-  }, [])
+  }, [endSession])
 
   useEffect(() => {
-    if (!user) return
-    const remaining = remainingSessionMs()
-    if (remaining === null) {
-      endSession(true)
-      return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const revalidate = (announceExpiry: boolean) => {
+      clearTimeout(timer)
+      if (!isSessionActive()) {
+        if (user) endSession(announceExpiry)
+        return
+      }
+      const storedUser = getStoredUser()
+      if (!storedUser) {
+        if (user) endSession(announceExpiry)
+        return
+      }
+      setUser(current => JSON.stringify(current) === JSON.stringify(storedUser) ? current : storedUser)
+      const remaining = remainingSessionMs() ?? 0
+      timer = setTimeout(() => {
+        void logoutRequest()
+        endSession(true)
+      }, Math.min(Math.max(remaining, 0), 2_147_483_647))
     }
-    if (remaining <= 0) {
-      endSession(true)
-      return
+    const onStorage = (event: StorageEvent) => {
+      if (event.storageArea === localStorage &&
+        (event.key === null || event.key === USER_KEY || event.key === EXPIRES_AT_KEY)) {
+        revalidate(false)
+      }
     }
-    const timer = window.setTimeout(() => {
-      void logoutRequest()
-      endSession(true)
-    }, remaining)
-    return () => window.clearTimeout(timer)
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') revalidate(true)
+    }
+    const onFocus = () => revalidate(true)
+    revalidate(true)
+    window.addEventListener('storage', onStorage)
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('storage', onStorage)
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
   }, [user, endSession])
 
   const login = useCallback(async (credentials: LoginCredentials) => {
+    const target = safeInternalPath(new URLSearchParams(window.location.search).get('from'))
     setIsLoading(true)
     try {
       const response = await loginRequest(credentials)
       saveSession(response.user, response.expiresIn)
       setUser(response.user)
 
-      const searchParams = new URLSearchParams(window.location.search)
-      const from = sanitizeRedirectPath(searchParams.get('from'))
-      replaceRoute(from)
+      replaceRoute(target)
     } finally {
       setIsLoading(false)
     }

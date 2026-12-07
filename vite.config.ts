@@ -25,6 +25,7 @@ function omitMockServiceWorker() {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), omitMockServiceWorker()],
+  build: { manifest: true },
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',

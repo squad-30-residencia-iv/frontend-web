@@ -58,3 +58,11 @@ export function remainingSessionMs(nowMs: number = Date.now()): number | null {
   if (expiresAt === null) return null
   return expiresAt - nowMs
 }
+
+/** Identifica a sessão para invalidar caches (catálogo) quando o usuário troca. */
+export function getSessionKey(): string | null {
+  const user = getStoredUser()
+  const expiresAt = getExpiresAt()
+  if (!user || expiresAt === null) return null
+  return `${user.id}:${expiresAt}`
+}

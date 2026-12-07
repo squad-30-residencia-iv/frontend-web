@@ -1,0 +1,116 @@
+.login-page {
+  min-height: 100dvh;
+  background: var(--color-login-background);
+  font-family: var(--font-sans);
+}
+
+.login-marketing {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-width: 0;
+  padding: 1.5rem 1.5rem 2rem;
+}
+
+.login-ambient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(ellipse at 90% 60%, color-mix(in srgb, var(--color-login-ambient) 19%, transparent), transparent 65%);
+}
+
+.login-headline {
+  position: relative;
+  z-index: 10;
+  margin-top: 2.25rem;
+}
+
+.login-headline-title {
+  overflow-wrap: anywhere;
+  color: var(--color-login-foreground);
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.01;
+  letter-spacing: -0.025em;
+}
+
+.login-headline-accent {
+  color: var(--color-brand);
+}
+
+.login-panel {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 30rem;
+  padding: 3rem 1.5rem;
+  border-radius: 1.375rem 1.375rem 0 0;
+  background: var(--color-login-panel);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 25rem;
+  padding: clamp(1.125rem, 2vw, 1.75rem) clamp(0.875rem, 1.7vw, 1.5rem) clamp(2.5rem, 7.2vh, 4.75rem);
+  border-radius: 0.5625rem;
+  background: var(--color-login-card);
+}
+
+.login-card-title {
+  overflow-wrap: anywhere;
+  color: var(--color-ink);
+  font-size: clamp(1.25rem, 2.4vw, 1.8125rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+
+.login-card-description {
+  margin-top: 0.5rem;
+  color: var(--color-login-muted);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: clamp(1.5rem, 3.3vw, 2.375rem);
+}
+
+.login-submit {
+  margin-top: 0.5rem;
+}
+
+@media (min-width: 48rem) {
+  .login-page {
+    display: grid;
+    grid-template-columns: 49.4% 50.6%;
+  }
+
+  .login-marketing {
+    min-height: 100dvh;
+    padding: 4.5vh 0 0;
+  }
+
+  .login-headline {
+    margin-top: 8.3vh;
+    padding-left: 0.7vw;
+  }
+
+  .login-headline-title {
+    font-size: clamp(2.125rem, 4.65vw, 4.375rem);
+  }
+
+  .login-panel {
+    min-height: calc(100dvh - 0.375rem);
+    margin-block: 0.1875rem;
+    padding: 4rem 8.7vw;
+    border-radius: 1.25rem 1.25rem 0 0;
+  }
+}

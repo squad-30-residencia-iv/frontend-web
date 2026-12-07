@@ -21,7 +21,7 @@ beforeEach(() => localStorage.clear())
 afterEach(() => window.history.replaceState(null, '', '/'))
 
 function setup(campaignId = referenceCampaignId) {
-  render(<><CampaignDetailsPage campaignId={campaignId} /><FeedbackProvider /></>)
+  render(<><CampaignDetailsPage campaignId={campaignId} actorRole="manager" /><FeedbackProvider /></>)
   return userEvent.setup()
 }
 

@@ -1,6 +1,8 @@
-# Especificação Técnica: US-012 - Home (Visão Geral) com Sidebar Global
+> Arquivada: versão substituída. Consulte o [índice de specs](../README.md) e o [estado vigente](../../PROJECT_STATE.md); checklists abaixo são históricos.
 
-> Status: In Progress
+# Especificação Técnica: US-012A - Home (Visão Geral) com Sidebar Global
+
+> Status: Archived
 > História de Usuário Relacionada: Home/Visão Geral com Sidebar Global (Squad 1)
 > Responsável: Vitor Pádua
 > Data: 2026-10-18

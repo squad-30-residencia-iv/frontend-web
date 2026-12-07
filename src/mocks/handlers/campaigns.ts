@@ -1,3 +1,4 @@
+import { isRecord } from '../../lib/guards'
 import { http, HttpResponse } from 'msw'
 import type { ApiCampaign, ApiCampaignScope } from '../../services/campaigns'
 import { actorFromRequest } from '../requestActor'
@@ -86,9 +87,7 @@ export function resetCreatedCampaigns() {
   seedCampaign.expiredVouchers = 0
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
+
 
 /** Espelha Campaign.EffectiveStatus/BusinessTime da API local; não é usado nas telas. */
 function effectiveStatus(campaign: MockCampaign) {

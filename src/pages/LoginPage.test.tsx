@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { AuthProvider } from '../contexts/AuthContext'
 import { USER_KEY } from '../services/tokenStorage'
+import { signInForTest } from '../test/session'
 import { LoginPage } from './LoginPage'
 
 function renderLoginPage() {
@@ -35,6 +36,7 @@ describe('LoginPage', () => {
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
 
     expect(screen.getByText('Informe seu e-mail.')).toBeVisible()
+    expect(screen.getByLabelText('E-mail corporativo:')).toHaveFocus()
     expect(localStorage.getItem('portal:auth:token')).toBeNull()
   })
 
@@ -76,5 +78,30 @@ describe('LoginPage', () => {
       expect(localStorage.getItem(USER_KEY)).toContain('analista@portal.dev')
       expect(window.location.pathname).toBe('/home')
     })
+  })
+
+  it('foca a senha do formulário quando apenas ela está vazia', async () => {
+    const user = userEvent.setup()
+    renderLoginPage()
+    await user.type(screen.getByLabelText('E-mail corporativo:'), 'analista@portal.dev')
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+    expect(screen.getByLabelText('Senha:')).toHaveFocus()
+  })
+
+  it.each(['/campanhas?status=active#lista', '/\\evil.test'])('aplica destino seguro após autenticar: %s', async target => {
+    window.history.replaceState({}, '', `/login?from=${encodeURIComponent(target)}`)
+    const user = userEvent.setup()
+    renderLoginPage()
+    await user.type(screen.getByLabelText('E-mail corporativo:'), 'analista@portal.dev')
+    await user.type(screen.getByLabelText('Senha:'), 'Analista@123')
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+    await waitFor(() => expect(window.location.pathname + window.location.search + window.location.hash).toBe(target.startsWith('/\\') ? '/home' : target))
+  })
+
+  it.each(['/relatorios?period=30d#indicadores', '/\\evil.test'])('valida o retorno também para sessão já autenticada: %s', async target => {
+    signInForTest()
+    window.history.replaceState({}, '', `/login?from=${encodeURIComponent(target)}`)
+    renderLoginPage()
+    await waitFor(() => expect(window.location.pathname + window.location.search + window.location.hash).toBe(target.startsWith('/\\') ? '/home' : target))
   })
 })

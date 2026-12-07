@@ -1,4 +1,4 @@
-# Especificacao Tecnica: US-017 - Sessao no contrato real da API
+# Especificacao Tecnica: US-017C - Sessao no contrato real da API
 
 > Status: Completed
 > Historia de Usuario Relacionada: US-02.5 (login do portal contra a API)

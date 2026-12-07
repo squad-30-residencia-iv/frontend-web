@@ -7,6 +7,7 @@ import { resetCustomerGroups } from '../mocks/handlers/customerGroups'
 import { resetRegistryState } from '../mocks/handlers/registry'
 import { resetSatelliteMockState } from '../mocks/handlers/satellite'
 import { server } from '../mocks/server'
+import { clearNetworkStoresCache } from '../services/catalog'
 
 beforeAll(() => {
   // JSDOM não implementa a rolagem de uma janela real.
@@ -17,6 +18,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup()
   server.resetHandlers()
+  clearNetworkStoresCache()
   resetAuthMockState()
   resetCreatedCampaigns()
   resetRegistryState()

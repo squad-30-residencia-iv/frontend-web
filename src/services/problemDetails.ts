@@ -1,8 +1,7 @@
+import { isRecord } from '../lib/guards'
 import axios from 'axios'
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
+
 
 /** Códigos recusados em 422 de alvos (`CAMPAIGN_ITEM_PRODUCT_CODE_*`). */
 export function problemCodes(data: unknown): string[] {
@@ -14,6 +13,7 @@ export function problemCodes(data: unknown): string[] {
 export function problemMessage(data: unknown, fallback: string): string {
   if (!isRecord(data)) return fallback
   if (typeof data.detail === 'string' && data.detail.trim()) return data.detail
+  if (typeof data.message === 'string' && data.message.trim()) return data.message
   if (!isRecord(data.errors)) return fallback
   for (const value of Object.values(data.errors)) {
     if (Array.isArray(value) && typeof value[0] === 'string' && value[0].trim()) return value[0]

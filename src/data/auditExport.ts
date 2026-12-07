@@ -1,11 +1,6 @@
+import { downloadCsv, serializeCsv } from '../lib/csv'
 import type { AuditRecord } from '../types/audit'
 import { auditOperationLabels, auditStatusLabels, formatAuditDateTime, getAuditJustification } from './auditRepository'
-
-function csvCell(value: string) {
-  // Impede interpretação de conteúdo textual como fórmula em planilhas.
-  const text = /^\s*[=+@-]/.test(value) ? `'${value}` : value
-  return `"${text.replaceAll('"', '""')}"`
-}
 
 export function createAuditCsv(records: readonly AuditRecord[]) {
   const rows = [
@@ -19,20 +14,9 @@ export function createAuditCsv(records: readonly AuditRecord[]) {
       getAuditJustification(item),
     ]),
   ]
-  return '\uFEFF' + rows.map(row => row.map(csvCell).join(';')).join('\r\n')
+  return '\uFEFF' + serializeCsv(rows, true)
 }
 
 export function downloadAuditCsv(records: readonly AuditRecord[], filename = 'historico-auditoria.csv') {
-  const blob = new Blob([createAuditCsv(records)], { type: 'text/csv;charset=utf-8;' })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  try {
-    anchor.href = url
-    anchor.download = filename
-    document.body.appendChild(anchor)
-    anchor.click()
-  } finally {
-    anchor.remove()
-    URL.revokeObjectURL(url)
-  }
+  downloadCsv(filename, createAuditCsv(records))
 }

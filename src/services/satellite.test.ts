@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { server } from '../mocks/server'
+import { mockSatelliteApps } from '../data/satellite'
 import { resetSatelliteMockState } from '../mocks/handlers/satellite'
 import {
   createSatelliteApp,
@@ -9,6 +12,56 @@ import {
 } from './satellite'
 
 describe('satellite service', () => {
+  const app = mockSatelliteApps[0]
+  const payload = { name: 'PDV Teste', clientId: 'pdv-novo', networkId: 'net-001', scopes: ['campaigns:read' as const] }
+
+  it('aceita lista vazia sem inventar aplicações', async () => {
+    server.use(http.get('*/api/v1/satellite/apps', () => HttpResponse.json([])))
+    await expect(fetchSatelliteApps('net-001')).resolves.toEqual([])
+  })
+
+  it.each([null, {}, [null], [{ ...app, active: 'true' }], [{ ...app, createdAt: 'inválida' }],
+    [{ ...app, scopes: ['admin:all'] }], [{ ...app, name: '' }], [{ ...app, networkId: 'outra-rede' }],
+    [app, { ...app, id: null }], [{ ...app, isActive: null }]].map(value => ({ value })))(
+    'recusa listagem inválida: %#', async ({ value }) => {
+    server.use(http.get('*/api/v1/satellite/apps', () => HttpResponse.json(value)))
+    await expect(fetchSatelliteApps('net-001')).rejects.toThrow('dados inválidos')
+    },
+  )
+
+  it('adapta isActive do backend e não repassa campos extras ou segredos na lista', async () => {
+    const { active: _active, ...fields } = app
+    server.use(http.get('*/api/v1/satellite/apps', () => HttpResponse.json([{ ...fields, isActive: false, clientSecret: 'segredo-descartado' }])))
+    const result = await fetchSatelliteApps('net-001')
+    expect(result[0].active).toBe(false)
+    expect(result[0]).not.toHaveProperty('clientSecret')
+    expect(result[0]).not.toHaveProperty('isActive')
+    expect(_active).toBe(true)
+  })
+
+  it('recusa status conflitantes recebidos do backend', async () => {
+    server.use(http.get('*/api/v1/satellite/apps', () => HttpResponse.json([{ ...app, isActive: false }])))
+    await expect(fetchSatelliteApps('net-001')).rejects.toThrow('dados inválidos')
+  })
+
+  it.each([{ app }, { app, clientSecret: ' ' }, { app: { ...app, scopes: null }, clientSecret: 'secret' },
+    { app: { ...app, networkId: 'outra' }, clientSecret: 'secret' }])('recusa criação incompleta: %#', async value => {
+    server.use(http.post('*/api/v1/satellite/apps', () => HttpResponse.json(value)))
+    await expect(createSatelliteApp(payload)).rejects.toThrow('dados inválidos')
+  })
+
+  it.each([{ ...app, active: true }, { ...app, id: 'outro-id', active: false }, null])(
+    'recusa confirmação inválida de inativação: %#', async value => {
+      server.use(http.patch('*/api/v1/satellite/apps/:id/deactivate', () => HttpResponse.json(value)))
+      await expect(deactivateSatelliteApp(app.id)).rejects.toThrow('dados inválidos')
+    },
+  )
+
+  it.each([{}, { clientSecret: '' }, { clientSecret: 123 }, null])('recusa rotação sem segredo válido: %#', async value => {
+    server.use(http.post('*/api/v1/satellite/apps/:id/rotate-secret', () => HttpResponse.json(value)))
+    await expect(rotateSatelliteSecret(app.id)).rejects.toThrow('dados inválidos')
+  })
+
   beforeEach(() => {
     resetSatelliteMockState()
   })
@@ -48,7 +101,7 @@ describe('satellite service', () => {
     expect(updated?.active).toBe(false)
   })
 
-  it('parseSatelliteApp lê isActive e recusa o alias active sozinho', () => {
+  it('parseSatelliteApp lê isActive e aceita o alias active quando não conflita', () => {
     const parsed = parseSatelliteApp({
       id: 'sat-x',
       name: 'PDV',
@@ -67,7 +120,7 @@ describe('satellite service', () => {
       scopes: ['campaigns:read'],
       active: true,
       createdAt: '2026-09-15T10:30:00Z',
-    })).toBeNull()
+    })?.active).toBe(true)
   })
 
   it('rotateSatelliteSecret gera novo segredo para a aplicação', async () => {

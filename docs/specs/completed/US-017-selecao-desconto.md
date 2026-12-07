@@ -1,4 +1,4 @@
-# US-017 — Seleção de desconto
+# US-017B — Seleção de desconto
 
 Escopo autorizado: seletor único percentual/valor fixo na etapa Alvos e benefícios.
 - Campos condicionais: percentual entre 1 e 100 e teto opcional positivo em reais.

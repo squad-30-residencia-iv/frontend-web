@@ -1,4 +1,4 @@
-# US-018 — Clareza na combinação de regras
+# US-018B — Clareza na combinação de regras
 
 Escopo autorizado: melhorar interação da etapa Regras e público sem alterar all/any, validação ou persistência.
 - Seleção dentro do grupo correspondente, com explicações para todas ou pelo menos uma.
